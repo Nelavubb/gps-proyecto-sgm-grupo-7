@@ -8,7 +8,7 @@ Este proyecto está construido con una arquitectura moderna orientada a la escal
 
 * **Base de Datos:** PostgreSQL 13.7.
 * **Frontend:** React + Vite + Tailwind CSS.
-* **Backend:** Node.js + NestJS + TypeScript.
+* **Backend:** Node.js + NestJS + TypeScript + Prisma.
 * **Infraestructura:** Docker, Github Actions (CI/CD), Ubuntu Jammy.
 
 ## Flujo de Trabajo y Ramas (¡Importante!)
@@ -16,11 +16,11 @@ Este proyecto está construido con una arquitectura moderna orientada a la escal
 Para evitar conflictos en el código y proteger producción, usamos el siguiente modelo de ramas:
 
 1.  `main`: **PRODUCCIÓN.** (Bloqueada, solo recibe PRs desde `staging` al final de un ciclo).
-2.  `staging`: **ENTORNO DE PRUEBAS.** (Todo el código nuevo llega aquí primero vía Pull Request para ser probado).
-3.  `feature/nombre-de-tarea`: **RAMAS DE TRABAJO EFÍMERAS.** (Creadas a partir de `staging`).
+2.  `dev`: **ENTORNO DE PRUEBAS.** (Todo el código nuevo llega aquí primero vía Pull Request para ser probado).
+3.  `feature/nombre-de-tarea`: **RAMAS DE TRABAJO EFÍMERAS.** (Creadas a partir de `dev`).
 
 **Reglas de oro del equipo:**
-* **NUNCA** hacer un commit directo a `main` o `staging`.
+* **NUNCA** hacer un commit directo a `main` o `dev`.
 * Toda nueva funcionalidad o corrección debe hacerse en una rama `feature/` o `fix/`.
-* Todo Pull Request hacia `staging` requiere la aprobación de al menos **1 compañero de equipo** (Code Review) y pasar las pruebas automáticas.
-* "El que rompe `staging`, su prioridad es arreglar `staging`".
+* Todo Pull Request hacia `dev` requiere la aprobación de al menos **1 compañero de equipo** (Code Review) y pasar las pruebas automáticas.
+* "El que rompe `dev`, su prioridad es arreglar `dev`".
