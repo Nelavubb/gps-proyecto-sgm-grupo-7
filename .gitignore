@@ -1,0 +1,14 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+.pnpm-store
+
+# Entornos
+.env
+
+# Archivos de construcción
+/dist
+
+# Archivos de log
+logs/
+dist/

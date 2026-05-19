@@ -1,0 +1,22 @@
+# backend/Dockerfile
+FROM node:20-alpine
+
+# Instalar pnpm globalmente
+RUN npm install -g pnpm
+
+# Crear el directorio de trabajo en la raíz del contenedor
+WORKDIR /app
+
+# Copiar los archivos de configuración del monorepositorio
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
+
+# Instalar dependencias
+RUN pnpm install
+
+# Moverse a la carpeta del backend
+WORKDIR /app/backend
+
+# Comando para iniciar NestJS en modo desarrollo
+CMD ["pnpm", "run", "start:dev"]

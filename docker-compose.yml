@@ -1,0 +1,49 @@
+services:
+  backend:
+    container_name: sgm_backend
+    build:
+      context: . # El contexto es la raíz para que lea el workspace
+      dockerfile: backend/Dockerfile
+    environment:
+      - CI=true # Evita que NestJS entre en modo de producción dentro del contenedor
+      - PNPM_HOME=/pnpm # Configura la ubicación del store de pnpm dentro del contenedor
+    command: sh -c "pnpm install && pnpm run start:dev"
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app # Sincroniza el código local con el contenedor
+      # Protegemos todas las carpetas node_modules para evitar conflictos de dependencias entre host y contenedor
+      - /app/node_modules 
+      - /app/backend/node_modules
+      - /app/frontend/node_modules
+      - pnpm_store:/pnpm # Volumen para el store de pnpm
+    env_file:
+      - ./backend/.env
+    restart: unless-stopped
+
+  frontend:
+    container_name: sgm_frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    command: sh -c "pnpm install && pnpm run dev --host"
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app # Sincroniza el código local con el contenedor
+      # Protegemos todas las carpetas node_modules para evitar conflictos de dependencias entre host y contenedor
+      - /app/node_modules
+      - /app/backend/node_modules
+      - /app/frontend/node_modules
+      - pnpm_store:/pnpm
+    environment:
+      - CI=true # Evita que Vite entre en modo de producción dentro del contenedor
+      - PNPM_HOME=/pnpm # Configura la ubicación del store de pnpm dentro del contenedor
+    env_file:
+      - ./frontend/.env
+    restart: unless-stopped
+    depends_on:
+      - backend # Asegura que el backend se levante primero
+
+volumes:
+  pnpm_store:

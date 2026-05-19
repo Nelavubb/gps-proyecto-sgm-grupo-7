@@ -1,0 +1,6 @@
+packages:
+  - 'frontend'
+  - 'backend'
+allowBuilds:
+  '@nestjs/core': true
+  unrs-resolver: true
