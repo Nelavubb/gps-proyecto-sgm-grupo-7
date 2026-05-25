@@ -13,26 +13,21 @@ jobs:
     
     defaults:
       run:
-        working-directory: ./backend # Establece el directorio de trabajo a 'backend' para todos los comandos de este job
+        working-directory: ./backend
 
     steps:
       - name: Descargar el código del repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar pnpm
-        uses: pnpm/action-setup@v3
-        with:
-          version: 9
-
       - name: Configurar entorno de Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.19.0'
-          cache: 'pnpm'
-          cache-dependency-path: '**/pnpm-lock.yaml'
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
 
       - name: Instalar dependencias limpias
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Validar código con ESLint
-        run: pnpm run lint
+        run: npm run lint
