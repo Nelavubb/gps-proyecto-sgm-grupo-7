@@ -7,13 +7,27 @@ RUN npm install -g pnpm
 # Crear el directorio de trabajo en la raíz del contenedor
 WORKDIR /app
 
-# Copiar los archivos de configuración del monorepositorio
+# Copiar los archivos de configuración del monorepo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY backend/package.json ./backend/
-COPY frontend/package.json ./frontend/
 
-# Instalar dependencias
+# ── CLAVE: copiar prisma/ ANTES de pnpm install ──────────────
+# El script postinstall ejecuta "prisma generate", que necesita
+# encontrar el schema.prisma para poder generar el cliente.
+# Si no está copiado antes, el build falla con "file not found".
+COPY backend/prisma ./backend/prisma
+COPY backend/prisma.config.ts ./backend/prisma.config.ts
+
+# Instalar dependencias (esto dispara el postinstall → prisma generate)
 RUN pnpm install
+
+# Copiar el resto del código fuente del backend
+COPY backend/src ./backend/src
+COPY backend/tsconfig.json ./backend/tsconfig.json
+
+# Regenerar el cliente Prisma apuntando al schema correcto
+# Esto asegura que src/generated/prisma exista dentro del contenedor
+RUN cd backend && npx prisma generate
 
 # Moverse a la carpeta del backend
 WORKDIR /app/backend
