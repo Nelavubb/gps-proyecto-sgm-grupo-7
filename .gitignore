@@ -5,6 +5,8 @@ node_modules/
 
 # Entornos
 .env
+backend/.env
+frontend/.env
 
 # Archivos de construcción
 /dist
