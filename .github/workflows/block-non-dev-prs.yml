@@ -1,0 +1,16 @@
+name: Restricción de Origen para Main
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check-source-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar origen de la PR
+        if: github.head_ref != 'dev' && github.head_ref != 'develop'
+        run: |
+          echo "Error: Las PRs hacia 'main' solo están permitidas desde la rama 'dev'."
+          exit 1
