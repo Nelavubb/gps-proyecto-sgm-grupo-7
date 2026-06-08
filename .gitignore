@@ -12,3 +12,4 @@ node_modules/
 # Archivos de log
 logs/
 dist/
+backend/generated/
