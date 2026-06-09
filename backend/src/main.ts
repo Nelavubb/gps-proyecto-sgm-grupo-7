@@ -18,6 +18,9 @@ async function bootstrap() {
   );
 
   await app.listen(process.env.PORT ?? 3000);
+  console.log(
+    `Servidor backend escuchando en http://localhost:${process.env.PORT ?? 3000}`,
+  );
 }
 bootstrap().catch((error) => {
   console.error('Error al iniciar la aplicación:', error);
