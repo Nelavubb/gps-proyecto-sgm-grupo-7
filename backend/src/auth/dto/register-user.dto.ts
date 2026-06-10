@@ -10,7 +10,12 @@ import {
   MinLength,
 } from 'class-validator';
 
-export const ALLOWED_ROLES = ['SUPERADMIN', 'ADMIN', 'TECNICO', 'USUARIO'] as const;
+export const ALLOWED_ROLES = [
+  'SUPERADMIN',
+  'ADMIN',
+  'TECNICO',
+  'USUARIO',
+] as const;
 
 export type AllowedRole = (typeof ALLOWED_ROLES)[number];
 
@@ -33,10 +38,13 @@ export class RegisterUserDto {
   @Matches(/^\S+$/, {
     message: 'El email no puede contener espacios al inicio o al final.',
   })
-  @IsEmail({}, {
-    message:
-      'El formato del email no es valido. Ejemplo esperado: usuario@dominio.com.',
-  })
+  @IsEmail(
+    {},
+    {
+      message:
+        'El formato del email no es valido. Ejemplo esperado: usuario@dominio.com.',
+    },
+  )
   email!: string;
 
   @IsString({ message: 'La contrasena debe ser una cadena de texto.' })
@@ -67,7 +75,7 @@ export class RegisterUserDto {
 
   @IsOptional()
   @IsString({ message: 'El rol debe ser una cadena de texto.' })
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toUpperCase() : value,
   )
   @Matches(/^[A-Z_]+$/, {
