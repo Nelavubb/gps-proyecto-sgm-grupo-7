@@ -6,28 +6,29 @@ on:
       - dev
     paths:
       - 'frontend/**'
+      - 'pnpm-lock.yaml'
 
 jobs:
   lint-frontend:
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: ./frontend
-
     steps:
       - name: Descargar el código del repositorio
         uses: actions/checkout@v4
 
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10 #
+
       - name: Configurar entorno de Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22.19.0'
-          cache: 'npm'
-          cache-dependency-path: '**/package-lock.json'
+          node-version: '20'
+          cache: 'pnpm'
 
       - name: Instalar dependencias limpias
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Validar código con ESLint
-        run: npm run lint
+        run: pnpm --filter frontend run lint
