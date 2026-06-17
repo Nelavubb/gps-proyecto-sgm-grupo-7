@@ -5,7 +5,7 @@ import { UuidResolverHelper } from './uuid-resolver.helper';
 // sin necesidad de importarlo en cada módulo de dominio
 @Global()
 @Module({
-    providers: [UuidResolverHelper],
-    exports: [UuidResolverHelper],
+  providers: [UuidResolverHelper],
+  exports: [UuidResolverHelper],
 })
-export class UuidResolverModule { }
+export class UuidResolverModule {}

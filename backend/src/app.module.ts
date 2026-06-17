@@ -4,6 +4,6 @@ import { AuthModule } from './auth/auth.module';
 import { UuidResolverModule } from './common/helpers/uuid-resolver.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, UuidResolverModule,],
+  imports: [PrismaModule, AuthModule, UuidResolverModule],
 })
-export class AppModule { }
+export class AppModule {}

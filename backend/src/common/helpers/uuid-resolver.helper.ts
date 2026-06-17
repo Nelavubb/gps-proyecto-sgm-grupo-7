@@ -5,7 +5,6 @@ import { PrismaService } from '../../prisma/prisma.service';
 // Se inyecta en cualquier service que necesite operar con entidades por UUID.
 @Injectable()
 export class UuidResolverHelper {
-
   constructor(private readonly prisma: PrismaService) {}
 
   // ── TICKET ──────────────────────────────────────────────
@@ -14,7 +13,8 @@ export class UuidResolverHelper {
       where: { uuid_ticket: uuid },
       select: { id_ticket: true }, // select solo el id — más eficiente que traer todo
     });
-    if (!record) throw new NotFoundException(`Ticket con UUID ${uuid} no encontrado`);
+    if (!record)
+      throw new NotFoundException(`Ticket con UUID ${uuid} no encontrado`);
     return record.id_ticket;
   }
 
@@ -24,7 +24,8 @@ export class UuidResolverHelper {
       where: { uuid_usuario: uuid },
       select: { id_usuario: true },
     });
-    if (!record) throw new NotFoundException(`Usuario con UUID ${uuid} no encontrado`);
+    if (!record)
+      throw new NotFoundException(`Usuario con UUID ${uuid} no encontrado`);
     return record.id_usuario;
   }
 
@@ -34,7 +35,8 @@ export class UuidResolverHelper {
       where: { uuid_evidencia: uuid },
       select: { id_evidencia: true },
     });
-    if (!record) throw new NotFoundException(`Evidencia con UUID ${uuid} no encontrada`);
+    if (!record)
+      throw new NotFoundException(`Evidencia con UUID ${uuid} no encontrada`);
     return record.id_evidencia;
   }
 
@@ -44,7 +46,8 @@ export class UuidResolverHelper {
       where: { uuid_comentario_ticket: uuid },
       select: { id_comentario_ticket: true },
     });
-    if (!record) throw new NotFoundException(`Comentario con UUID ${uuid} no encontrado`);
+    if (!record)
+      throw new NotFoundException(`Comentario con UUID ${uuid} no encontrado`);
     return record.id_comentario_ticket;
   }
 
@@ -54,7 +57,8 @@ export class UuidResolverHelper {
       where: { uuid_asignacion_ticket: uuid },
       select: { id_asignacion_ticket: true },
     });
-    if (!record) throw new NotFoundException(`Asignación con UUID ${uuid} no encontrada`);
+    if (!record)
+      throw new NotFoundException(`Asignación con UUID ${uuid} no encontrada`);
     return record.id_asignacion_ticket;
   }
 
@@ -64,7 +68,8 @@ export class UuidResolverHelper {
       where: { uuid_validacion_cierre: uuid },
       select: { id_validacion: true },
     });
-    if (!record) throw new NotFoundException(`Validación con UUID ${uuid} no encontrada`);
+    if (!record)
+      throw new NotFoundException(`Validación con UUID ${uuid} no encontrada`);
     return record.id_validacion;
   }
 }
