@@ -1,0 +1,44 @@
+interface IconProps {
+  name:
+    | 'factory'
+    | 'mail'
+    | 'lock'
+    | 'arrow-right'
+    | 'user'
+    | 'wrench'
+    | 'shield'
+    | 'chart';
+  className?: string;
+}
+
+const paths: Record<IconProps['name'], string> = {
+  factory: 'M3 21V8l5-3 5 3v13M13 21V11l5-3 5 3v10M3 21h18M7 13h2M7 17h2M17 13h2M17 17h2',
+  mail:
+    'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zm0 0l8 6 8-6',
+  lock: 'M7 11V7a5 5 0 0110 0v4M5 11h14a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2z',
+  'arrow-right': 'M5 12h14m-4-4l4 4-4 4',
+  user: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 3a4 4 0 100 8 4 4 0 000-8z',
+  wrench:
+    'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91A6 6 0 016.53 2.53l3.77 3.77z',
+  shield:
+    'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  chart:
+    'M18 20V10M12 20V4M6 20v-6',
+};
+
+export default function Icon({ name, className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
