@@ -1,4 +1,4 @@
-# Guía de Entorno de Desarrollo — SGM
+# 🚀 Guía de Entorno de Desarrollo — SGM
 
 Guía paso a paso para que cualquier miembro del equipo levante el proyecto completo
 (Base de datos PostgreSQL + Backend NestJS) usando Docker.
@@ -57,9 +57,16 @@ brew services stop postgresql
 sudo systemctl stop postgresql
 ```
 
+---
 
 ## Paso 1 — Clonar el repositorio
 
+```bash
+git clone https://github.com/tu-org/gps-proyecto-sgm-grupo-7.git
+cd gps-proyecto-sgm-grupo-7
+```
+
+---
 
 ## Paso 2 — Configurar las variables de entorno
 
@@ -143,8 +150,9 @@ sgm_backend | [NestJS] Nest application successfully started
 docker compose exec db psql -U sgm_user -d sgm_db -c "\dt"
 ```
 
-Deberías ver las 9 tablas: `rol`, `usuario`, `ticket`, `evidencia`, `asignacion`,
-`historial_estado`, `validacion_cierre`, `alerta_emergencia`, `metrica`.
+Deberías ver las 11 tablas: `rol`, `usuario`, `ticket`, `evidencia`, `asignacion_ticket`,
+`historial_ticket`, `comentario_ticket`, `validacion_cierre`, `estado_ticket`,
+`prioridad_ticket`, `categoria_incidente`.
 
 ### Conectar DBeaver al contenedor
 
@@ -196,40 +204,124 @@ docker compose up --build
 ## Comandos de Prisma
 
 ```bash
-# Abrir terminal dentro del contenedor del backend
-docker compose exec backend sh
+# Regenerar el cliente Prisma localmente (desde backend/)
+cd backend && npx prisma generate
 
-# Dentro del contenedor:
-npx prisma migrate dev --name nombre_del_cambio   # Nueva migración
-npx prisma migrate deploy                          # Aplicar migraciones pendientes
-npx prisma generate                                # Regenerar cliente
-npx prisma studio                                  # Explorador visual de BD
+# Verificar estado de migraciones (dentro del contenedor)
+docker compose exec backend npx prisma migrate status
+
+# Aplicar migraciones pendientes (dentro del contenedor)
+docker compose exec backend npx prisma migrate deploy
+
+# Explorador visual de BD (dentro del contenedor)
+docker compose exec backend npx prisma studio
 ```
 
 ---
 
 ## Flujo de trabajo con migraciones
 
-Cuando alguien modifica el `schema.prisma`:
+> ⚠️ **Importante:** El contenedor Docker tiene `CI=true` que bloquea `prisma migrate dev`
+> (comando interactivo). El proceso correcto para crear migraciones tiene dos pasos.
 
+### Cuando modificas el `schema.prisma` y necesitas crear una migración
+
+**Paso 1 — Crear la migración sin aplicarla (dentro del contenedor):**
 ```bash
-# 1. El desarrollador que hizo el cambio genera la migración:
-docker compose exec backend npx prisma migrate dev --name descripcion_del_cambio
+# Abrir terminal en Docker Desktop → contenedor sgm_backend → ícono >_
+# O desde terminal:
+docker compose exec -it backend sh
 
-# 2. Commitea los archivos de migración
+# Dentro del contenedor — crea el archivo SQL pero NO lo aplica aún
+npx prisma migrate dev --name nombre_descriptivo --create-only
+```
+
+> El nombre debe ser descriptivo y sin espacios ni `/`. Ejemplos:
+> `add_campo_usuario`, `create_tabla_notificacion`, `modify_ticket_estado`
+
+**Paso 2 — Aplicar la migración:**
+```bash
+# Dentro del mismo contenedor
+npx prisma migrate deploy
+```
+
+**Paso 3 — Regenerar el cliente localmente:**
+```bash
+# En tu máquina local, desde backend/
+cd backend
+npx prisma generate
+```
+
+**Paso 4 — Commitear los archivos generados:**
+```bash
 git add backend/prisma/migrations/
 git commit -m "feat(db): descripcion del cambio"
-
-# 3. El resto del equipo, al hacer pull, solo reinicia:
-docker compose down && docker compose up
-# Las migraciones pendientes se aplican automáticamente
+git push
 ```
+
+---
+
+### Cuando recibes una migración de un compañero (git pull)
+
+Las migraciones se aplican **automáticamente** al levantar Docker:
+
+```bash
+git pull
+docker compose down && docker compose up
+```
+
+Si por algún motivo necesitas aplicarlas manualmente:
+```bash
+docker compose exec backend npx prisma migrate deploy
+```
+
+---
+
+### Verificar el estado de las migraciones
+
+```bash
+docker compose exec backend npx prisma migrate status
+```
+
+La salida correcta es:
+```
+✔ Database schema is up to date!
+```
+
+Si ves migraciones pendientes (`○ nombre_migracion — not applied`), ejecuta `migrate deploy`.
+
+---
+
+### Reset completo de la base de datos
+
+Cuando necesitas empezar desde cero (ej. el schema cambió mucho y hay conflictos):
+
+```bash
+# Desde la raíz del monorepo
+docker compose down -v        # Elimina contenedores Y volúmenes (borra todos los datos)
+docker volume prune -f        # Limpia volúmenes huérfanos
+docker compose up --build     # Reconstruye y aplica todas las migraciones desde cero
+```
+
+> ⚠️ `docker compose down -v` elimina TODOS los datos de la BD. Úsalo solo en desarrollo.
 
 ---
 
 ## Solución de Problemas
 
-### DBeaver — "password authentication failed"
+### ❌ "Prisma Migrate has detected that the environment is non-interactive"
+
+El contenedor tiene `CI=true` que bloquea `prisma migrate dev`. Usa el proceso de dos pasos:
+
+```bash
+# Dentro del contenedor (Docker Desktop → sgm_backend → ícono >_)
+npx prisma migrate dev --name nombre_migracion --create-only  # Crea el SQL
+npx prisma migrate deploy                                       # Lo aplica
+```
+
+---
+
+### ❌ DBeaver — "password authentication failed"
 
 Casi siempre es por una de estas causas:
 
@@ -255,13 +347,13 @@ docker compose up --build   # Reinicializa PostgreSQL desde cero
 
 ---
 
-### "port 5432 already in use"
+### ❌ "port 5432 already in use"
 
 PostgreSQL local está corriendo. Sigue las instrucciones de "Verificar conflicto de puertos" al inicio de esta guía.
 
 ---
 
-### Error de TypeScript en `prisma.service.ts` — "Cannot find module"
+### ❌ Error de TypeScript en `prisma.service.ts` — "Cannot find module"
 
 El cliente Prisma no está generado localmente. Ejecuta:
 
@@ -274,7 +366,7 @@ Luego en VS Code: `Ctrl+Shift+P` → "TypeScript: Restart TS Server".
 
 ---
 
-### El backend falla al iniciar — "Connection refused" a la BD
+### ❌ El backend falla al iniciar — "Connection refused" a la BD
 
 La BD no terminó de inicializarse. El healthcheck debería prevenirlo, pero si ocurre:
 
@@ -287,7 +379,7 @@ Espera a ver `database system is ready to accept connections` en los logs antes 
 
 ---
 
-### Cambios en el código no se reflejan
+### ❌ Cambios en el código no se reflejan
 
 El volumen de `node_modules` puede estar desactualizado:
 
@@ -298,7 +390,7 @@ docker compose up --build
 
 ---
 
-### Error en migración al levantar
+### ❌ Error en migración al levantar
 
 ```bash
 # Ver el error completo
