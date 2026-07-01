@@ -74,6 +74,13 @@ export class RegisterUserDto {
   password!: string;
 
   @IsOptional()
+  @IsString({ message: 'El telefono debe ser una cadena de texto.' })
+  @MaxLength(20, {
+    message: 'El telefono no puede superar los 20 caracteres.',
+  })
+  telefono?: string;
+
+  @IsOptional()
   @IsString({ message: 'El rol debe ser una cadena de texto.' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toUpperCase() : value,
