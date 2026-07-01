@@ -9,6 +9,13 @@ const prisma = new PrismaClient({ adapter });
 
 const DEMO_PASSWORD = 'Demo1234!Demo';
 
+const DEMO_ROLES = [
+  { nombre_rol: 'USUARIO', descripcion_rol: 'Usuario final que reporta fallas' },
+  { nombre_rol: 'TECNICO', descripcion_rol: 'Personal técnico que resuelve tickets' },
+  { nombre_rol: 'ADMIN', descripcion_rol: 'Administrador que gestiona flujos' },
+  { nombre_rol: 'GERENCIA', descripcion_rol: 'Gerencia de infraestructura - análisis KPI' },
+];
+
 const DEMO_USERS = [
   { nombre: 'Carlos', apellido: 'Mendoza', email: 'usuario@sgm.corp', roleName: 'USUARIO' },
   { nombre: 'Luis', apellido: 'Ramírez', email: 'tecnico@sgm.corp', roleName: 'TECNICO' },
@@ -16,15 +23,44 @@ const DEMO_USERS = [
   { nombre: 'María', apellido: 'González', email: 'gerencia@sgm.corp', roleName: 'GERENCIA' },
 ];
 
+const ESTADOS_TICKET = [
+  { nombre_estado: 'Pendiente', es_estado_final: false },
+  { nombre_estado: 'Asignado', es_estado_final: false },
+  { nombre_estado: 'EnProceso', es_estado_final: false },
+  { nombre_estado: 'Finalizado', es_estado_final: true },
+];
+
+const PRIORIDADES = [
+  { nombre_prioridad: 'Baja', tiempo_sla_horas: 72 },
+  { nombre_prioridad: 'Media', tiempo_sla_horas: 24 },
+  { nombre_prioridad: 'Alta', tiempo_sla_horas: 8 },
+  { nombre_prioridad: 'Critica', tiempo_sla_horas: 2 },
+];
+
+const CATEGORIAS = [
+  { nombre_categoria: 'Electrica', descripcion: 'Fallla eléctrica' },
+  { nombre_categoria: 'Estructural', descripcion: 'Falla estructural' },
+  { nombre_categoria: 'Sanitaria', descripcion: 'Falla sanitaria' },
+  { nombre_categoria: 'Otro', descripcion: 'Otra categoría' },
+];
+
 async function main() {
   const hashedPassword = await bcrypt.hash(DEMO_PASSWORD, 10);
 
-  for (const userData of DEMO_USERS) {
-    const role = await prisma.rol.upsert({
-      where: { nombre_rol: userData.roleName },
+  for (const rol of DEMO_ROLES) {
+    await prisma.rol.upsert({
+      where: { nombre_rol: rol.nombre_rol },
       update: {},
-      create: { nombre_rol: userData.roleName },
+      create: rol,
     });
+  }
+  console.log('✓ Roles creados');
+
+  for (const userData of DEMO_USERS) {
+    const role = await prisma.rol.findUnique({
+      where: { nombre_rol: userData.roleName },
+    });
+    if (!role) continue;
 
     await prisma.usuario.upsert({
       where: { email: userData.email },
@@ -37,9 +73,35 @@ async function main() {
         id_rol: role.id_rol,
       },
     });
-
     console.log(`✓ ${userData.roleName}: ${userData.email}`);
   }
+
+  for (const estado of ESTADOS_TICKET) {
+    await prisma.estadoTicket.upsert({
+      where: { nombre_estado: estado.nombre_estado },
+      update: {},
+      create: estado,
+    });
+  }
+  console.log('✓ Estados de ticket creados');
+
+  for (const prioridad of PRIORIDADES) {
+    await prisma.prioridadTicket.upsert({
+      where: { nombre_prioridad: prioridad.nombre_prioridad },
+      update: {},
+      create: prioridad,
+    });
+  }
+  console.log('✓ Prioridades creadas');
+
+  for (const cat of CATEGORIAS) {
+    await prisma.categoriaIncidente.upsert({
+      where: { nombre_categoria: cat.nombre_categoria },
+      update: {},
+      create: cat,
+    });
+  }
+  console.log('✓ Categorías de incidente creadas');
 }
 
 main()

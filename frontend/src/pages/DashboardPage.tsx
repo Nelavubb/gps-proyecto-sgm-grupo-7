@@ -1,15 +1,20 @@
 import { useNavigate } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '../store/authStore';
+import { authService } from '../services/authService';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const navigate = useNavigate();
 
-  function handleLogout() {
-    clearAuth();
-    navigate('/login', { replace: true });
-  }
+  const logoutMutation = useMutation({
+    mutationFn: () => authService.logout(),
+    onSettled: () => {
+      clearAuth();
+      navigate('/login', { replace: true });
+    },
+  });
 
   return (
     <div className="min-h-screen bg-stone-100 p-8">
@@ -22,10 +27,11 @@ export default function DashboardPage() {
           implementarán en próximas iteraciones.
         </p>
         <button
-          onClick={handleLogout}
-          className="mt-6 rounded bg-emerald-700 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-white hover:bg-emerald-800"
+          onClick={() => logoutMutation.mutate()}
+          disabled={logoutMutation.isPending}
+          className="mt-6 rounded bg-emerald-700 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-white hover:bg-emerald-800 disabled:opacity-60"
         >
-          Cerrar sesión
+          {logoutMutation.isPending ? 'Cerrando...' : 'Cerrar sesión'}
         </button>
       </div>
     </div>
