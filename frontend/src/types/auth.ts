@@ -17,7 +17,6 @@ export interface LoginCredentials {
 }
 
 export interface LoginResponse {
-  access_token: string;
   user: User;
 }
 

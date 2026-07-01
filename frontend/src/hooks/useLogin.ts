@@ -17,13 +17,13 @@ export function extractErrorMessage(err: unknown): string {
 
 export function useLogin() {
   const navigate = useNavigate();
-  const setAuth = useAuthStore((s) => s.setAuth);
+  const setUser = useAuthStore((s) => s.setUser);
 
   return useMutation({
     mutationFn: (credentials: LoginCredentials) =>
       authService.login(credentials),
     onSuccess: (data) => {
-      setAuth(data.access_token, data.user);
+      setUser(data.user);
       navigate('/dashboard', { replace: true });
     },
   });
