@@ -20,6 +20,17 @@ export interface LoginResponse {
   user: User;
 }
 
+export interface RegisterCredentials {
+  nombre: string;
+  apellido: string;
+  email: string;
+  telefono?: string;
+  password: string;
+  role?: UserRole;
+}
+
+export type RegisterResponse = LoginResponse;
+
 export interface ApiError {
   statusCode: number;
   message: string | string[];

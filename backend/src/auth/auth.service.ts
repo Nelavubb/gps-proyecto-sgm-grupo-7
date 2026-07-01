@@ -46,6 +46,7 @@ export class AuthService {
           apellido: registerUserDto.apellido,
           email: registerUserDto.email,
           password_hash: hashedPassword,
+          telefono: registerUserDto.telefono,
           id_rol: roleRecord.id_rol,
         },
         include: {

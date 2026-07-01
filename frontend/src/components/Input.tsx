@@ -3,7 +3,7 @@ import Icon from './Icon';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
-  iconName: 'mail' | 'lock';
+  iconName: 'mail' | 'lock' | 'user' | 'phone';
   error?: string;
 }
 

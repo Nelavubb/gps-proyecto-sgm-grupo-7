@@ -1,5 +1,11 @@
 import { api } from '../lib/axios';
-import type { LoginCredentials, LoginResponse, User } from '../types/auth';
+import type {
+  LoginCredentials,
+  LoginResponse,
+  RegisterCredentials,
+  RegisterResponse,
+  User,
+} from '../types/auth';
 
 export const authService = {
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
@@ -14,5 +20,15 @@ export const authService = {
   async me(): Promise<User> {
     const { data } = await api.post<{ user: User }>('/auth/me');
     return data.user;
+  },
+
+  async register(
+    credentials: RegisterCredentials,
+  ): Promise<RegisterResponse> {
+    const { data } = await api.post<RegisterResponse>(
+      '/auth/register',
+      credentials,
+    );
+    return data;
   },
 };
