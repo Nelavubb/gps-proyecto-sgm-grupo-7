@@ -18,7 +18,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: { sub: number; email: string; rol: number }) {
-    return { userId: payload.sub, email: payload.email, rol: payload.rol };
+  validate(payload: {
+    sub: number;
+    email: string;
+    rol: number;
+    rol_nombre: string;
+  }) {
+    return {
+      userId: payload.sub,
+      email: payload.email,
+      rol: payload.rol,
+      rol_nombre: payload.rol_nombre,
+    };
   }
 }
