@@ -1,0 +1,54 @@
+import {
+  IsString,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  MaxLength,
+  IsInt,
+  IsPositive,
+  Min,
+  Max,
+} from 'class-validator';
+
+export class CreateTicketDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  titulo!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  descripcion!: string;
+
+  @IsString()
+  @IsNotEmpty() // ¡Obligatorio según el negocio!
+  @MaxLength(255)
+  ubicacion_texto!: string;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(-90)
+  @Max(90)
+  latitud?: number;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(-180)
+  @Max(180)
+  longitud?: number;
+
+  @IsInt()
+  @IsPositive()
+  @IsNotEmpty()
+  id_categoria_incidente!: number;
+
+  @IsInt()
+  @IsPositive()
+  @IsNotEmpty()
+  id_prioridad!: number;
+
+  @IsInt()
+  @IsPositive()
+  @IsNotEmpty()
+  id_estado!: number;
+}
