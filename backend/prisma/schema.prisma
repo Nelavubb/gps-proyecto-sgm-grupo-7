@@ -6,7 +6,7 @@
 // Generator: define qué cliente genera Prisma al correr "prisma generate"
 generator client {
   provider = "prisma-client-js"
-  output   = "../node_modules/.prisma/client"
+  //output   = "../node_modules/.prisma/client"
 }
 
 // Datasource: motor de BD. La URL viene de prisma.config.ts (Prisma 7)
@@ -97,8 +97,6 @@ model Usuario {
 
   // ── Relaciones inversas (virtuales, no son columnas en BD) ──
   tickets_creados         Ticket[]           @relation("Creador")
-  tickets_administrados   Ticket[]           @relation("Administrador")
-  tickets_asignados       Ticket[]           @relation("Tecnico")
 
   evidencias_subidas      Evidencia[]
   acciones_historial      HistorialTicket[]
@@ -130,14 +128,6 @@ model Ticket {
   // FK hacia el usuario que crea el ticket (antes: id_reportante)
   id_creador  Int
   creador     Usuario  @relation("Creador", fields: [id_creador], references: [id_usuario])
-
-  // Admin asignado (nullable — puede no tener admin aún)
-  id_administrador Int?
-  administrador    Usuario? @relation("Administrador", fields: [id_administrador], references: [id_usuario])
-
-  // Técnico asignado (nullable — puede no tener técnico aún)
-  id_tecnico Int?
-  tecnico    Usuario? @relation("Tecnico", fields: [id_tecnico], references: [id_usuario])
 
   titulo              String   @db.VarChar(200)
   descripcion         String   // TEXT
