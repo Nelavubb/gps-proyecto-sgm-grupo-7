@@ -1,7 +1,7 @@
 import Icon from './Icon';
 
 interface ProfileCardProps {
-  iconName: 'user' | 'wrench' | 'shield' | 'chart';
+  iconName: 'user' | 'wrench' | 'shield';
   title: string;
   subtitle: string;
   selected?: boolean;

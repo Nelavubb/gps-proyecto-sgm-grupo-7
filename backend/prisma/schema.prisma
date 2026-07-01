@@ -77,6 +77,32 @@ model CategoriaIncidente {
 // ENTIDADES PRINCIPALES
 // ─────────────────────────────────────────────────────────────
 
+// ── ESPECIALIDAD ──────────────────────────────────────────────
+model Especialidad {
+  id_especialidad     Int      @id @default(autoincrement())
+  uuid_especialidad   String   @unique @default(uuid()) @db.VarChar(36)
+  nombre_especialidad String   @unique @db.VarChar(80)
+  descripcion         String?
+  activo              Boolean  @default(true)
+
+  usuarios UsuarioEspecialidad[]
+
+  @@map("especialidad")
+}
+
+// ── USUARIO_ESPECIALIDAD ──────────────────────────────────────
+// Tabla puente N:N — un técnico puede tener varias especialidades
+model UsuarioEspecialidad {
+  id_usuario      Int
+  usuario         Usuario      @relation(fields: [id_usuario], references: [id_usuario])
+
+  id_especialidad Int
+  especialidad    Especialidad @relation(fields: [id_especialidad], references: [id_especialidad])
+
+  @@id([id_usuario, id_especialidad])
+  @@map("usuario_especialidad")
+}
+
 // ── USUARIO ───────────────────────────────────────────────────
 model Usuario {
   id_usuario        Int      @id @default(autoincrement())
@@ -105,6 +131,9 @@ model Usuario {
   comentarios             ComentarioTicket[]
   asignaciones_recibidas  AsignacionTicket[]
   validaciones_realizadas ValidacionCierre[]
+
+  // N:N con Especialidad
+  especialidades          UsuarioEspecialidad[]
 
   @@map("usuario")
 }

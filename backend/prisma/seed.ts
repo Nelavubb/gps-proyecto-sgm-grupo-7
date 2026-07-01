@@ -13,14 +13,12 @@ const DEMO_ROLES = [
   { nombre_rol: 'USUARIO', descripcion_rol: 'Usuario final que reporta fallas' },
   { nombre_rol: 'TECNICO', descripcion_rol: 'Personal técnico que resuelve tickets' },
   { nombre_rol: 'ADMIN', descripcion_rol: 'Administrador que gestiona flujos' },
-  { nombre_rol: 'GERENCIA', descripcion_rol: 'Gerencia de infraestructura - análisis KPI' },
 ];
 
 const DEMO_USERS = [
   { nombre: 'Carlos', apellido: 'Mendoza', email: 'usuario@sgm.corp', roleName: 'USUARIO' },
   { nombre: 'Luis', apellido: 'Ramírez', email: 'tecnico@sgm.corp', roleName: 'TECNICO' },
   { nombre: 'Ana', apellido: 'Torres', email: 'admin@sgm.corp', roleName: 'ADMIN' },
-  { nombre: 'María', apellido: 'González', email: 'gerencia@sgm.corp', roleName: 'GERENCIA' },
 ];
 
 const ESTADOS_TICKET = [
@@ -42,6 +40,14 @@ const CATEGORIAS = [
   { nombre_categoria: 'Estructural', descripcion: 'Falla estructural' },
   { nombre_categoria: 'Sanitaria', descripcion: 'Falla sanitaria' },
   { nombre_categoria: 'Otro', descripcion: 'Otra categoría' },
+];
+
+const ESPECIALIDADES_BASE = [
+  { nombre_especialidad: 'eléctrica', descripcion: 'Fallas eléctricas y de iluminación' },
+  { nombre_especialidad: 'hidráulica', descripcion: 'Fugas y obstrucciones de agua' },
+  { nombre_especialidad: 'estructural', descripcion: 'Paredes, techos y pisos' },
+  { nombre_especialidad: 'climatización', descripcion: 'Aires acondicionados y ventilación' },
+  { nombre_especialidad: 'redes', descripcion: 'Conectividad y cableado de red' },
 ];
 
 async function main() {
@@ -102,6 +108,15 @@ async function main() {
     });
   }
   console.log('✓ Categorías de incidente creadas');
+
+  for (const esp of ESPECIALIDADES_BASE) {
+    await prisma.especialidad.upsert({
+      where: { nombre_especialidad: esp.nombre_especialidad },
+      update: {},
+      create: esp,
+    });
+  }
+  console.log('✓ Especialidades base creadas');
 }
 
 main()
