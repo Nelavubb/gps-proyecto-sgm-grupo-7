@@ -95,7 +95,7 @@ async function main() {
   console.log('✓ Prioridades creadas');
 
   for (const cat of CATEGORIAS) {
-    await prisma.categoriaIncidente.upsert({
+    await prisma.categoria.upsert({
       where: { nombre_categoria: cat.nombre_categoria },
       update: {},
       create: cat,
