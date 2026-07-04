@@ -57,20 +57,56 @@ model PrioridadTicket {
   @@map("prioridad_ticket")
 }
 
-// ── CATEGORIA_INCIDENTE ───────────────────────────────────────
-// Tabla nueva. Reemplaza al enum TipoFalla y permite
-// agregar categorías dinámicamente desde el panel admin.
-// activo permite desactivar categorías sin eliminarlas.
-model CategoriaIncidente {
-  id_categoria_incidente Int     @id @default(autoincrement())
-  nombre_categoria       String  @unique @db.VarChar(100)
-  descripcion            String? // TEXT nullable
-  activo                 Boolean @default(true)
+// ── CATEGORIA ─────────────────────────────────────────────────
+// Catálogo único compartido entre usuarios (como etiquetas
+// que describen lo que un técnico sabe resolver) y tickets
+// (como tipo de falla). activo permite desactivarlas sin borrarlas.
+model Categoria {
+  id_categoria     Int      @id @default(autoincrement())
+  uuid_categoria   String   @unique @default(uuid()) @db.VarChar(36)
+  nombre_categoria String   @unique @db.VarChar(100)
+  descripcion      String? // TEXT nullable
+  activo           Boolean  @default(true)
 
-  // Relación 1:N — Una categoría puede estar en muchos tickets
-  tickets Ticket[]
+  // N:N con Usuario (etiquetas de habilidades del técnico)
+  usuarios CategoriaUsuario[]
 
-  @@map("categoria_incidente")
+  // N:N con Ticket (tipo de falla)
+  tickets CategoriaTicket[]
+
+  @@map("categoria")
+}
+
+// ── CATEGORIA_USUARIO ─────────────────────────────────────────
+// Tabla puente N:N — un técnico puede tener varias categorías
+model CategoriaUsuario {
+  id_categorias_usuario Int @id @default(autoincrement())
+  uuid_categorias_usuario String @unique @default(uuid()) @db.VarChar(36)
+
+  id_categoria Int
+  categoria    Categoria @relation(fields: [id_categoria], references: [id_categoria])
+
+  id_usuario Int
+  usuario    Usuario @relation(fields: [id_usuario], references: [id_usuario])
+
+  @@unique([id_usuario, id_categoria])
+  @@map("categorias_usuario")
+}
+
+// ── CATEGORIA_TICKET ──────────────────────────────────────────
+// Tabla puente N:N — un ticket puede estar en varias categorías
+model CategoriaTicket {
+  id_categorias_ticket Int @id @default(autoincrement())
+  uuid_categorias_ticket String @unique @default(uuid()) @db.VarChar(36)
+
+  id_categoria Int
+  categoria    Categoria @relation(fields: [id_categoria], references: [id_categoria])
+
+  id_ticket Int
+  ticket    Ticket @relation(fields: [id_ticket], references: [id_ticket])
+
+  @@unique([id_categoria, id_ticket])
+  @@map("categorias_ticket")
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -106,6 +142,9 @@ model Usuario {
   asignaciones_recibidas  AsignacionTicket[]
   validaciones_realizadas ValidacionCierre[]
 
+  // N:N con Categoria (categorías del técnico)
+  categorias              CategoriaUsuario[]
+
   @@map("usuario")
 }
 
@@ -123,9 +162,6 @@ model Ticket {
 
   id_prioridad            Int
   prioridad               PrioridadTicket    @relation(fields: [id_prioridad], references: [id_prioridad])
-
-  id_categoria_incidente  Int
-  categoria_incidente     CategoriaIncidente @relation(fields: [id_categoria_incidente], references: [id_categoria_incidente])
 
   // FK hacia el usuario que crea el ticket (antes: id_reportante)
   id_creador  Int
@@ -155,6 +191,9 @@ model Ticket {
   comentarios       ComentarioTicket[]
   asignaciones      AsignacionTicket[]
 
+  // N:N con Categoria (tipos de falla)
+  categorias        CategoriaTicket[]
+
   // Relación 1:1 — Un ticket tiene UNA validación de cierre
   validacion_cierre ValidacionCierre?
 
@@ -177,11 +216,17 @@ model Evidencia {
   usuario        Usuario  @relation(fields: [id_usuario], references: [id_usuario])
 
   url_archivo    String   @db.VarChar(500)
-  tipo_archivo   String   @db.VarChar(20)  // Imagen / Video / Documento
+  tipo_evidencia TipoEvidencia
   nombre_archivo String   @db.VarChar(255)
   fecha_subida   DateTime @default(now())
 
   @@map("evidencia")
+}
+
+enum TipoEvidencia {
+  IMAGEN
+  VIDEO
+  DOCUMENTO
 }
 
 // ── HISTORIAL_TICKET ──────────────────────────────────────────
