@@ -254,6 +254,7 @@ describe('AuthService', () => {
         activo: true,
         email_verificado: true,
         id_rol: 1,
+        rol: { nombre_rol: 'USUARIO' },
       });
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
       mockJwt.sign.mockReturnValue('jwt-token');
