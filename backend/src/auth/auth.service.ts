@@ -168,6 +168,13 @@ export class AuthService {
   async validateUser(email: string, password: string) {
     const user = await this.prisma.db.usuario.findUnique({
       where: { email },
+      include: {
+        rol: {
+          select: {
+            nombre_rol: true,
+          },
+        },
+      },
     });
 
     if (!user) {
@@ -202,6 +209,7 @@ export class AuthService {
       sub: user.id_usuario,
       email: user.email,
       rol: user.id_rol,
+      rol_nombre: user.rol.nombre_rol,
     };
 
     return {
