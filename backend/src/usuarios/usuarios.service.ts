@@ -251,17 +251,7 @@ export class UsuariosService {
     // Reemplazo completo de categorías si vienen
     if (dto.categorias !== undefined) {
       const newIds = await this.resolveCategoriaIds(dto.categorias);
-      await this.prisma.db.categoriaUsuario.deleteMany({
-        where: { id_usuario: id },
-      });
-      if (newIds.length > 0) {
-        await this.prisma.db.categoriaUsuario.createMany({
-          data: newIds.map((id_categoria) => ({
-            id_usuario: id,
-            id_categoria,
-          })),
-        });
-      }
+      await this.updateUserCategories(id, newIds);
     }
 
     const updated = await this.prisma.db.usuario.update({
@@ -341,6 +331,23 @@ export class UsuariosService {
       ids.push(cat.id_categoria);
     }
     return ids;
+  }
+
+  private async updateUserCategories(
+    id: number,
+    newIds: number[],
+  ): Promise<void> {
+    await this.prisma.db.categoriasUsuario.deleteMany({
+      where: { id_usuario: id },
+    });
+    if (newIds.length > 0) {
+      await this.prisma.db.categoriasUsuario.createMany({
+        data: newIds.map((id_categoria) => ({
+          id_usuario: id,
+          id_categoria,
+        })),
+      });
+    }
   }
 
   private toResponse(user: {
