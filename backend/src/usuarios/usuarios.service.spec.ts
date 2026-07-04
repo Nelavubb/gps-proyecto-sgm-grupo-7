@@ -22,8 +22,8 @@ const mockPrisma: {
       count: jest.Mock;
     };
     rol: { findUnique: jest.Mock };
-    especialidad: { upsert: jest.Mock };
-    usuarioEspecialidad: { deleteMany: jest.Mock; createMany: jest.Mock };
+    categoria: { upsert: jest.Mock };
+    categoriaUsuario: { deleteMany: jest.Mock; createMany: jest.Mock };
   };
 } = {
   db: {
@@ -35,8 +35,8 @@ const mockPrisma: {
       count: jest.fn(),
     },
     rol: { findUnique: jest.fn() },
-    especialidad: { upsert: jest.fn() },
-    usuarioEspecialidad: {
+    categoria: { upsert: jest.fn() },
+    categoriaUsuario: {
       deleteMany: jest.fn(),
       createMany: jest.fn(),
     },
@@ -89,19 +89,19 @@ describe('UsuariosService', () => {
       password: 'Pass1234!Pass',
       telefono: '+591 70000000',
       id_rol: 3,
-      especialidades: ['Eléctrica', 'Redes'],
+      categorias: ['Eléctrica', 'Redes'],
     };
 
-    it('happy path → hashea password, crea usuario con especialidades', async () => {
+    it('happy path → hashea password, crea usuario con categorías', async () => {
       (bcrypt.hash as jest.Mock).mockResolvedValue('$2b$10$hashed');
       mockPrisma.db.rol.findUnique.mockResolvedValue({
         id_rol: 3,
         nombre_rol: 'TECNICO',
       });
       mockPrisma.db.usuario.findUnique.mockResolvedValue(null);
-      mockPrisma.db.especialidad.upsert
-        .mockResolvedValueOnce({ id_especialidad: 10 })
-        .mockResolvedValueOnce({ id_especialidad: 11 });
+      mockPrisma.db.categoria.upsert
+        .mockResolvedValueOnce({ id_categoria: 10 })
+        .mockResolvedValueOnce({ id_categoria: 11 });
       mockPrisma.db.usuario.create.mockResolvedValue({
         uuid_usuario: 'uuid-1',
         nombre: 'Juan',
@@ -112,17 +112,17 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [
+        categorias: [
           {
-            especialidad: {
-              uuid_especialidad: 'uuid-esp-1',
-              nombre_especialidad: 'eléctrica',
+            categoria: {
+              uuid_categoria: 'uuid-cat-1',
+              nombre_categoria: 'eléctrica',
             },
           },
           {
-            especialidad: {
-              uuid_especialidad: 'uuid-esp-2',
-              nombre_especialidad: 'redes',
+            categoria: {
+              uuid_categoria: 'uuid-cat-2',
+              nombre_categoria: 'redes',
             },
           },
         ],
@@ -133,8 +133,8 @@ describe('UsuariosService', () => {
       expect(bcrypt.hash).toHaveBeenCalledWith('Pass1234!Pass', 10);
       expect(mockPrisma.db.usuario.create).toHaveBeenCalled();
       expect(result.uuid).toBe('uuid-1');
-      expect(result.especialidades).toHaveLength(2);
-      expect(result.especialidades[0].nombre).toBe('eléctrica');
+      expect(result.categorias).toHaveLength(2);
+      expect(result.categorias[0].nombre).toBe('eléctrica');
     });
 
     it('email duplicado → BadRequestException', async () => {
@@ -178,8 +178,8 @@ describe('UsuariosService', () => {
         nombre_rol: 'TECNICO',
       });
       mockPrisma.db.usuario.findUnique.mockResolvedValue(null);
-      mockPrisma.db.especialidad.upsert.mockResolvedValue({
-        id_especialidad: 10,
+      mockPrisma.db.categoria.upsert.mockResolvedValue({
+        id_categoria: 10,
       });
       mockPrisma.db.usuario.create.mockRejectedValue({ code: 'P2002' });
 
@@ -188,7 +188,7 @@ describe('UsuariosService', () => {
       );
     });
 
-    it('sin especialidades → crea usuario con lista vacía', async () => {
+    it('sin categorías → crea usuario con lista vacía', async () => {
       (bcrypt.hash as jest.Mock).mockResolvedValue('$2b$10$hashed');
       mockPrisma.db.rol.findUnique.mockResolvedValue({
         id_rol: 3,
@@ -205,15 +205,15 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       const result = await service.create(superadminCaller, {
         ...dto,
-        especialidades: undefined,
+        categorias: undefined,
       });
 
-      expect(result.especialidades).toHaveLength(0);
+      expect(result.categorias).toHaveLength(0);
     });
   });
 
@@ -238,7 +238,7 @@ describe('UsuariosService', () => {
           fecha_registro: new Date(),
           fecha_actualizacion: new Date(),
           rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-          especialidades: [],
+          categorias: [],
         },
       ]);
 
@@ -306,7 +306,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 2, nombre_rol: 'ADMIN' },
-        especialidades: [],
+        categorias: [],
       });
 
       const result = await service.findOne('uuid-7');
@@ -332,7 +332,7 @@ describe('UsuariosService', () => {
       mockUuidResolver.resolveUsuario.mockResolvedValue(10);
       mockPrisma.db.usuario.findUnique
         .mockResolvedValueOnce(baseTarget)
-        .mockResolvedValueOnce(null); // email check
+        .mockResolvedValueOnce(null);
       mockPrisma.db.usuario.update.mockResolvedValue({
         uuid_usuario: 'uuid-10',
         nombre: 'Nuevo',
@@ -343,7 +343,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       const result = await service.update(adminCaller, 'uuid-10', {
@@ -398,7 +398,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 1, nombre_rol: 'SUPERADMIN' },
-        especialidades: [],
+        categorias: [],
       });
 
       const result = await service.update(superadminCaller, 'uuid-10', {
@@ -448,7 +448,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       await service.update(superadminCaller, 'uuid-10', {
@@ -465,16 +465,16 @@ describe('UsuariosService', () => {
       );
     });
 
-    it('reemplaza especialidades completamente', async () => {
+    it('reemplaza categorías completamente', async () => {
       mockUuidResolver.resolveUsuario.mockResolvedValue(10);
       mockPrisma.db.usuario.findUnique.mockResolvedValue(baseTarget);
-      mockPrisma.db.especialidad.upsert
-        .mockResolvedValueOnce({ id_especialidad: 20 })
-        .mockResolvedValueOnce({ id_especialidad: 21 });
-      mockPrisma.db.usuarioEspecialidad.deleteMany.mockResolvedValue({
+      mockPrisma.db.categoria.upsert
+        .mockResolvedValueOnce({ id_categoria: 20 })
+        .mockResolvedValueOnce({ id_categoria: 21 });
+      mockPrisma.db.categoriaUsuario.deleteMany.mockResolvedValue({
         count: 3,
       });
-      mockPrisma.db.usuarioEspecialidad.createMany.mockResolvedValue({
+      mockPrisma.db.categoriaUsuario.createMany.mockResolvedValue({
         count: 2,
       });
       mockPrisma.db.usuario.update.mockResolvedValue({
@@ -487,23 +487,23 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       await service.update(superadminCaller, 'uuid-10', {
-        especialidades: ['nueva1', 'nueva2'],
+        categorias: ['nueva1', 'nueva2'],
       });
 
-      expect(mockPrisma.db.usuarioEspecialidad.deleteMany).toHaveBeenCalledWith(
+      expect(mockPrisma.db.categoriaUsuario.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id_usuario: 10 } }),
       );
-      expect(mockPrisma.db.usuarioEspecialidad.createMany).toHaveBeenCalled();
+      expect(mockPrisma.db.categoriaUsuario.createMany).toHaveBeenCalled();
     });
 
-    it('especialidades vacío → deja al usuario sin especialidades', async () => {
+    it('categorías vacío → deja al usuario sin categorías', async () => {
       mockUuidResolver.resolveUsuario.mockResolvedValue(10);
       mockPrisma.db.usuario.findUnique.mockResolvedValue(baseTarget);
-      mockPrisma.db.usuarioEspecialidad.deleteMany.mockResolvedValue({
+      mockPrisma.db.categoriaUsuario.deleteMany.mockResolvedValue({
         count: 2,
       });
       mockPrisma.db.usuario.update.mockResolvedValue({
@@ -516,17 +516,15 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       await service.update(superadminCaller, 'uuid-10', {
-        especialidades: [],
+        categorias: [],
       });
 
-      expect(mockPrisma.db.usuarioEspecialidad.deleteMany).toHaveBeenCalled();
-      expect(
-        mockPrisma.db.usuarioEspecialidad.createMany,
-      ).not.toHaveBeenCalled();
+      expect(mockPrisma.db.categoriaUsuario.deleteMany).toHaveBeenCalled();
+      expect(mockPrisma.db.categoriaUsuario.createMany).not.toHaveBeenCalled();
     });
   });
 
@@ -535,7 +533,7 @@ describe('UsuariosService', () => {
   // ─────────────────────────────────────────────────────────
   describe('toggleActivo', () => {
     it('intenta desactivarse a sí mismo → BadRequestException', async () => {
-      mockUuidResolver.resolveUsuario.mockResolvedValue(1); // mismo id que adminCaller
+      mockUuidResolver.resolveUsuario.mockResolvedValue(1);
       mockPrisma.db.usuario.findUnique.mockResolvedValue({
         id_usuario: 1,
         uuid_usuario: 'uuid-1',
@@ -568,7 +566,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       const result = await service.toggleActivo(adminCaller, 'uuid-10', false);
@@ -593,9 +591,9 @@ describe('UsuariosService', () => {
   });
 
   // ─────────────────────────────────────────────────────────
-  // UPSERT DE ESPECIALIDADES (via create)
+  // UPSERT DE CATEGORÍAS (via create)
   // ─────────────────────────────────────────────────────────
-  describe('resolveEspecialidadIds (via create)', () => {
+  describe('resolveCategoriaIds (via create)', () => {
     it('dedup de duplicados y case-insensitive', async () => {
       (bcrypt.hash as jest.Mock).mockResolvedValue('$2b$10$hashed');
       mockPrisma.db.rol.findUnique.mockResolvedValue({
@@ -603,9 +601,9 @@ describe('UsuariosService', () => {
         nombre_rol: 'TECNICO',
       });
       mockPrisma.db.usuario.findUnique.mockResolvedValue(null);
-      mockPrisma.db.especialidad.upsert
-        .mockResolvedValueOnce({ id_especialidad: 30 })
-        .mockResolvedValueOnce({ id_especialidad: 31 });
+      mockPrisma.db.categoria.upsert
+        .mockResolvedValueOnce({ id_categoria: 30 })
+        .mockResolvedValueOnce({ id_categoria: 31 });
       mockPrisma.db.usuario.create.mockResolvedValue({
         uuid_usuario: 'uuid-x',
         nombre: 'A',
@@ -616,7 +614,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       await service.create(superadminCaller, {
@@ -625,21 +623,20 @@ describe('UsuariosService', () => {
         email: 'a@a.com',
         password: 'Pass1234!Pass',
         id_rol: 3,
-        especialidades: ['Eléctrica', 'ELÉCTRICA', 'eléctrica', 'Redes'],
+        categorias: ['Eléctrica', 'ELÉCTRICA', 'eléctrica', 'Redes'],
       });
 
-      // Se debe llamar upsert solo 2 veces (dedup: "eléctrica" y "redes")
-      expect(mockPrisma.db.especialidad.upsert).toHaveBeenCalledTimes(2);
-      expect(mockPrisma.db.especialidad.upsert).toHaveBeenNthCalledWith(
+      expect(mockPrisma.db.categoria.upsert).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.db.categoria.upsert).toHaveBeenNthCalledWith(
         1,
         expect.objectContaining({
-          where: { nombre_especialidad: 'eléctrica' },
+          where: { nombre_categoria: 'eléctrica' },
         }),
       );
-      expect(mockPrisma.db.especialidad.upsert).toHaveBeenNthCalledWith(
+      expect(mockPrisma.db.categoria.upsert).toHaveBeenNthCalledWith(
         2,
         expect.objectContaining({
-          where: { nombre_especialidad: 'redes' },
+          where: { nombre_categoria: 'redes' },
         }),
       );
     });

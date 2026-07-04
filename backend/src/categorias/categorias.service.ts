@@ -1,23 +1,23 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateEspecialidadDto } from './dto/create-especialidad.dto';
+import { CreateCategoriaDto } from './dto/create-categoria.dto';
 
 @Injectable()
-export class EspecialidadesService {
+export class CategoriasService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll() {
-    return this.prisma.db.especialidad.findMany({
+    return this.prisma.db.categoria.findMany({
       where: { activo: true },
-      orderBy: { nombre_especialidad: 'asc' },
+      orderBy: { nombre_categoria: 'asc' },
     });
   }
 
-  async create(dto: CreateEspecialidadDto) {
+  async create(dto: CreateCategoriaDto) {
     try {
-      return await this.prisma.db.especialidad.create({
+      return await this.prisma.db.categoria.create({
         data: {
-          nombre_especialidad: dto.nombre_especialidad,
+          nombre_categoria: dto.nombre_categoria,
           descripcion: dto.descripcion,
         },
       });
@@ -29,7 +29,7 @@ export class EspecialidadesService {
         (error as { code?: string }).code === 'P2002'
       ) {
         throw new BadRequestException(
-          `La especialidad "${dto.nombre_especialidad}" ya existe`,
+          `La categoría "${dto.nombre_categoria}" ya existe`,
         );
       }
       throw error;

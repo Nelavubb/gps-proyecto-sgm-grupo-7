@@ -35,19 +35,14 @@ const PRIORIDADES = [
   { nombre_prioridad: 'Critica', tiempo_sla_horas: 2 },
 ];
 
+// Catálogo único de categorías — se usa tanto para clasificar tickets
+// (tipo de falla) como para etiquetar técnicos (lo que sabe resolver).
 const CATEGORIAS = [
-  { nombre_categoria: 'Electrica', descripcion: 'Fallla eléctrica' },
-  { nombre_categoria: 'Estructural', descripcion: 'Falla estructural' },
-  { nombre_categoria: 'Sanitaria', descripcion: 'Falla sanitaria' },
-  { nombre_categoria: 'Otro', descripcion: 'Otra categoría' },
-];
-
-const ESPECIALIDADES_BASE = [
-  { nombre_especialidad: 'eléctrica', descripcion: 'Fallas eléctricas y de iluminación' },
-  { nombre_especialidad: 'hidráulica', descripcion: 'Fugas y obstrucciones de agua' },
-  { nombre_especialidad: 'estructural', descripcion: 'Paredes, techos y pisos' },
-  { nombre_especialidad: 'climatización', descripcion: 'Aires acondicionados y ventilación' },
-  { nombre_especialidad: 'redes', descripcion: 'Conectividad y cableado de red' },
+  { nombre_categoria: 'eléctrica', descripcion: 'Fallas eléctricas y de iluminación' },
+  { nombre_categoria: 'hidráulica', descripcion: 'Fugas y obstrucciones de agua' },
+  { nombre_categoria: 'estructural', descripcion: 'Paredes, techos y pisos' },
+  { nombre_categoria: 'climatización', descripcion: 'Aires acondicionados y ventilación' },
+  { nombre_categoria: 'redes', descripcion: 'Conectividad y cableado de red' },
 ];
 
 async function main() {
@@ -101,22 +96,13 @@ async function main() {
   console.log('✓ Prioridades creadas');
 
   for (const cat of CATEGORIAS) {
-    await prisma.categoriaIncidente.upsert({
+    await prisma.categoria.upsert({
       where: { nombre_categoria: cat.nombre_categoria },
       update: {},
       create: cat,
     });
   }
-  console.log('✓ Categorías de incidente creadas');
-
-  for (const esp of ESPECIALIDADES_BASE) {
-    await prisma.especialidad.upsert({
-      where: { nombre_especialidad: esp.nombre_especialidad },
-      update: {},
-      create: esp,
-    });
-  }
-  console.log('✓ Especialidades base creadas');
+  console.log('✓ Categorías creadas');
 }
 
 main()

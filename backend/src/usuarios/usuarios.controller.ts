@@ -95,7 +95,7 @@ export class UsuariosController {
   }
 
   private toAuthenticatedUser(req: Request): AuthenticatedUser {
-    const u = (req as Record<string, unknown>).user as AuthenticatedUser;
+    const u = (req as unknown as { user: AuthenticatedUser }).user;
     return {
       userId: u.userId,
       email: u.email,
