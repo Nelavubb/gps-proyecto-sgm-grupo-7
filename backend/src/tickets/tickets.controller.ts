@@ -15,6 +15,7 @@ import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdatePriorityDto } from './dto/update-priority.dto';
 import { CreatePriorityCatalogDto } from './dto/create-priority-catalog.dto';
 import { UpdatePriorityCatalogDto } from './dto/update-priority-catalog.dto';
+import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Request } from 'express';
 
@@ -56,6 +57,11 @@ export class TicketsController {
     return await this.ticketsService.findPrioridades();
   }
 
+  @Get('estados')
+  async getEstados() {
+    return await this.ticketsService.findEstados();
+  }
+
   // Endpoint para obtener un ticket específico por su UUID
   @Get(':uuid')
   async findOne(@Param('uuid') uuid: string) {
@@ -93,7 +99,11 @@ export class TicketsController {
     @Body() dto: UpdatePriorityCatalogDto,
     @Req() req: RequestConUsuario,
   ) {
-    return await this.ticketsService.updatePriorityCatalog(id, dto, req.user.userId);
+    return await this.ticketsService.updatePriorityCatalog(
+      id,
+      dto,
+      req.user.userId,
+    );
   }
 
   // Eliminar una prioridad (Admin)
@@ -103,5 +113,19 @@ export class TicketsController {
     @Req() req: RequestConUsuario,
   ) {
     return await this.ticketsService.deletePriority(id, req.user.userId);
+  }
+
+  @Patch(':uuid/estado')
+  async updateTicketStatus(
+    @Param('uuid') uuid: string,
+    @Body() updateTicketStatusDto: UpdateTicketStatusDto,
+    @Req() req: RequestConUsuario,
+  ) {
+    const idUsuario = req.user.userId;
+    return await this.ticketsService.updateTicketStatus(
+      uuid,
+      updateTicketStatusDto,
+      idUsuario,
+    );
   }
 }
