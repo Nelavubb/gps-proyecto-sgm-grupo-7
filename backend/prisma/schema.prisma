@@ -214,6 +214,12 @@ model Evidencia {
   @@map("evidencia")
 }
 
+enum TipoEvidencia {
+  IMAGEN
+  VIDEO
+  DOCUMENTO
+}
+
 // ── HISTORIAL_TICKET ──────────────────────────────────────────
 model HistorialTicket {
   id_historial_ticket   Int      @id @default(autoincrement())
