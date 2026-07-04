@@ -1,10 +1,16 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdatePriorityDto } from './dto/update-priority.dto';
 import { UuidResolverHelper } from '../common/helpers/uuid-resolver.helper';
 import { CreatePriorityCatalogDto } from './dto/create-priority-catalog.dto';
 import { UpdatePriorityCatalogDto } from './dto/update-priority-catalog.dto';
+import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 
 @Injectable()
 export class TicketsService {
@@ -120,7 +126,9 @@ export class TicketsService {
 
     // Si no existe o no tiene rol de ADMIN, denegar acceso
     if (!usuarioAccion || usuarioAccion.rol.nombre_rol !== 'ADMIN') {
-      throw new ForbiddenException('No tienes permisos (rol de Administrador) para cambiar la prioridad de un ticket');
+      throw new ForbiddenException(
+        'No tienes permisos (rol de Administrador) para cambiar la prioridad de un ticket',
+      );
     }
 
     // 1. Traducir el UUID público al ID interno rápido usando el helper del proyecto
@@ -200,7 +208,9 @@ export class TicketsService {
       include: { rol: true },
     });
     if (!usuario || usuario.rol.nombre_rol !== 'ADMIN') {
-      throw new ForbiddenException('No tienes permisos (rol de Administrador) para realizar esta acción');
+      throw new ForbiddenException(
+        'No tienes permisos (rol de Administrador) para realizar esta acción',
+      );
     }
   }
 
@@ -211,7 +221,9 @@ export class TicketsService {
       where: { nombre_prioridad: dto.nombre_prioridad },
     });
     if (existe) {
-      throw new BadRequestException('Ya existe una prioridad registrada con ese nombre');
+      throw new BadRequestException(
+        'Ya existe una prioridad registrada con ese nombre',
+      );
     }
     return this.prisma.db.prioridadTicket.create({
       data: {
@@ -221,21 +233,32 @@ export class TicketsService {
     });
   }
 
-  async updatePriorityCatalog(id: number, dto: UpdatePriorityCatalogDto, userId: number) {
+  async updatePriorityCatalog(
+    id: number,
+    dto: UpdatePriorityCatalogDto,
+    userId: number,
+  ) {
     await this.checkAdminRole(userId);
     const prioridad = await this.prisma.db.prioridadTicket.findUnique({
       where: { id_prioridad: id },
     });
     if (!prioridad) {
-      throw new NotFoundException('La prioridad que intentas actualizar no existe');
+      throw new NotFoundException(
+        'La prioridad que intentas actualizar no existe',
+      );
     }
     // Si se quiere cambiar el nombre, verificar que no cause conflicto con otro existente
-    if (dto.nombre_prioridad && dto.nombre_prioridad !== prioridad.nombre_prioridad) {
+    if (
+      dto.nombre_prioridad &&
+      dto.nombre_prioridad !== prioridad.nombre_prioridad
+    ) {
       const duplicado = await this.prisma.db.prioridadTicket.findUnique({
         where: { nombre_prioridad: dto.nombre_prioridad },
       });
       if (duplicado) {
-        throw new BadRequestException('Ya existe otra prioridad registrada con ese nombre');
+        throw new BadRequestException(
+          'Ya existe otra prioridad registrada con ese nombre',
+        );
       }
     }
     return this.prisma.db.prioridadTicket.update({
@@ -250,17 +273,119 @@ export class TicketsService {
       where: { id_prioridad: id },
     });
     if (!prioridad) {
-      throw new NotFoundException('La prioridad que intentas eliminar no existe');
+      throw new NotFoundException(
+        'La prioridad que intentas eliminar no existe',
+      );
     }
     // IMPORTANTE: Comprobar si hay algún ticket activo usando esta prioridad
     const ticketUsaPrioridad = await this.prisma.db.ticket.findFirst({
       where: { id_prioridad: id },
     });
     if (ticketUsaPrioridad) {
-      throw new BadRequestException('No se puede eliminar esta prioridad porque está asignada a uno o más tickets');
+      throw new BadRequestException(
+        'No se puede eliminar esta prioridad porque está asignada a uno o más tickets',
+      );
     }
     return this.prisma.db.prioridadTicket.delete({
       where: { id_prioridad: id },
+    });
+  }
+
+  async findEstados() {
+    return this.prisma.db.estadoTicket.findMany({
+      orderBy: { id_estado: 'asc' },
+    });
+  }
+
+  async updateTicketStatus(uuid: string, dto: UpdateTicketStatusDto, userId: number) {
+    // A. Traducir UUID a ID interno
+    const idTicket = await this.uuidResolver.resolveTicket(uuid);
+    // B. Obtener el ticket con su estado actual y técnicos que aceptaron la asignación
+    const ticket = await this.prisma.db.ticket.findUnique({
+      where: { id_ticket: idTicket },
+      include: {
+        estado: true,
+        asignaciones: {
+          where: { estado_asignacion: 'Aceptada' }, // Solo técnicos que aceptaron
+          select: { id_tecnico: true },
+        },
+      },
+    });
+    if (!ticket) {
+      throw new NotFoundException('El ticket no existe');
+    }
+    // C. Obtener el nuevo estado solicitado
+    const nuevoEstado = await this.prisma.db.estadoTicket.findUnique({
+      where: { id_estado: dto.id_estado },
+    });
+    if (!nuevoEstado) {
+      throw new NotFoundException('El estado seleccionado no es válido');
+    }
+    // Si el estado no cambió, retornar de inmediato
+    if (ticket.id_estado === dto.id_estado) {
+      return ticket;
+    }
+    // D. VALIDACIÓN DE SEGURIDAD (Solo Admin o Técnico asignado que aceptó)
+    const usuario = await this.prisma.db.usuario.findUnique({
+      where: { id_usuario: userId },
+      include: { rol: true },
+    });
+    const esAdmin = usuario?.rol.nombre_rol === 'ADMIN';
+    const esTecnicoAsignado = ticket.asignaciones.some(
+      (asig) => asig.id_tecnico === userId,
+    );
+    if (!esAdmin && !esTecnicoAsignado) {
+      throw new ForbiddenException(
+        'No tienes permisos para cambiar el estado de este ticket (debes ser administrador o el técnico asignado)',
+      );
+    }
+    // E. Ejecutar la actualización en una transacción
+    return this.prisma.db.$transaction(async (tx) => {
+      // Si el estado es final (ej. Finalizado), registramos la fecha de cierre
+      const fechaCierre = nuevoEstado.es_estado_final ? new Date() : null;
+      // Actualizar el estado y fecha de cierre del ticket
+      const ticketActualizado = await tx.ticket.update({
+        where: { id_ticket: idTicket },
+        data: {
+          id_estado: dto.id_estado,
+          fecha_cierre: fechaCierre,
+        },
+        include: {
+          estado: true,
+          prioridad: true,
+          categoria_incidente: true,
+        },
+      });
+      // Si se está FINALIZANDO el ticket, creamos obligatoriamente la validación de cierre (1-1)
+      if (nuevoEstado.es_estado_final) {
+        // Si ya existía una validación anterior, la actualizamos; si no, la creamos
+        await tx.validacionCierre.upsert({
+          where: { id_ticket: idTicket },
+          update: {
+            id_usuario_validador: userId,
+            es_aprobado: true,
+            comentario_cierre: dto.comentario_cierre || 'Ticket finalizado',
+            fecha_validacion: new Date(),
+          },
+          create: {
+            id_ticket: idTicket,
+            id_usuario_validador: userId,
+            es_aprobado: true,
+            comentario_cierre: dto.comentario_cierre || 'Ticket finalizado',
+          },
+        });
+      }
+      // Registrar el cambio en la bitácora histórica
+      await tx.historialTicket.create({
+        data: {
+          id_ticket: idTicket,
+          id_usuario_accion: userId,
+          accion: 'CAMBIO_ESTADO',
+          valor_anterior: ticket.estado.nombre_estado,
+          valor_nuevo: nuevoEstado.nombre_estado,
+        },
+      });
+      return ticketActualizado;
     });
   }
 }
