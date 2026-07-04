@@ -10,6 +10,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
 
+# El postinstall del backend ejecuta "prisma generate" y necesita estos archivos
+COPY backend/prisma ./backend/prisma
+COPY backend/prisma.config.ts ./backend/prisma.config.ts
+
 RUN pnpm install
 
 WORKDIR /app/frontend

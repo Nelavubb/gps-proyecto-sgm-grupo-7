@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
-import { useAuthStore } from '../store/authStore';
 import type { ApiError, RegisterCredentials } from '../types/auth';
 import type { AxiosError } from 'axios';
 
@@ -18,14 +17,14 @@ export function extractRegisterErrorMessage(err: unknown): string {
 
 export function useRegister() {
   const navigate = useNavigate();
-  const setAuth = useAuthStore((s) => s.setAuth);
 
   return useMutation({
     mutationFn: (credentials: RegisterCredentials) =>
       authService.register(credentials),
     onSuccess: (data) => {
-      setAuth(data.access_token, data.user);
-      navigate('/dashboard', { replace: true });
+      navigate(`/verify-email?email=${encodeURIComponent(data.email)}`, {
+        replace: true,
+      });
     },
   });
 }

@@ -26,10 +26,29 @@ export interface RegisterCredentials {
   email: string;
   telefono?: string;
   password: string;
-  role?: UserRole;
 }
 
-export type RegisterResponse = LoginResponse;
+export interface RegisterResponse {
+  message: string;
+  email: string;
+}
+
+export interface VerifyEmailRequest {
+  email: string;
+  codigo: string;
+}
+
+export interface VerifyEmailResponse {
+  message: string;
+}
+
+export interface ResendCodeRequest {
+  email: string;
+}
+
+export interface ResendCodeResponse {
+  message: string;
+}
 
 export interface ApiError {
   statusCode: number;

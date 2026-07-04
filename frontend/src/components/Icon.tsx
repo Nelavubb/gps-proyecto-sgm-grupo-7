@@ -8,7 +8,9 @@ interface IconProps {
     | 'phone'
     | 'wrench'
     | 'shield'
-    | 'chart';
+    | 'chart'
+    | 'eye'
+    | 'eye-off';
   className?: string;
 }
 
@@ -27,6 +29,9 @@ const paths: Record<IconProps['name'], string> = {
     'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
   chart:
     'M18 20V10M12 20V4M6 20v-6',
+  eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  'eye-off':
+    'M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22',
 };
 
 export default function Icon({ name, className = 'w-5 h-5' }: IconProps) {
