@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-const allowedRoles = ['SUPERADMIN', 'ADMIN', 'TECNICO', 'USUARIO'] as const;
-
 export const registerSchema = z.object({
   nombre: z
     .string()
@@ -26,8 +24,8 @@ export const registerSchema = z.object({
     .or(z.literal('')),
   password: z
     .string()
-    .min(12, 'La contraseña debe tener entre 12 y 64 caracteres.')
-    .max(64, 'La contraseña debe tener entre 12 y 64 caracteres.')
+    .min(6, 'La contraseña debe tener entre 6 y 64 caracteres.')
+    .max(64, 'La contraseña debe tener entre 6 y 64 caracteres.')
     .refine((value) => !/\s/.test(value), {
       message: 'La contraseña no puede contener espacios.',
     })
@@ -38,7 +36,6 @@ export const registerSchema = z.object({
       message:
         'La contraseña debe incluir al menos un caracter especial (!@#$%^&*...).',
     }),
-  role: z.enum(allowedRoles).optional(),
 });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
