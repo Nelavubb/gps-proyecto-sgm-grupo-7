@@ -6,8 +6,7 @@ interface IconProps {
     | 'arrow-right'
     | 'user'
     | 'wrench'
-    | 'shield'
-    | 'chart';
+    | 'shield';
   className?: string;
 }
 
@@ -22,8 +21,6 @@ const paths: Record<IconProps['name'], string> = {
     'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91A6 6 0 016.53 2.53l3.77 3.77z',
   shield:
     'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
-  chart:
-    'M18 20V10M12 20V4M6 20v-6',
 };
 
 export default function Icon({ name, className = 'w-5 h-5' }: IconProps) {
