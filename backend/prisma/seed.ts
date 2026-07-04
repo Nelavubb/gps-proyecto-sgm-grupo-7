@@ -13,14 +13,12 @@ const DEMO_ROLES = [
   { nombre_rol: 'USUARIO', descripcion_rol: 'Usuario final que reporta fallas' },
   { nombre_rol: 'TECNICO', descripcion_rol: 'Personal técnico que resuelve tickets' },
   { nombre_rol: 'ADMIN', descripcion_rol: 'Administrador que gestiona flujos' },
-  { nombre_rol: 'GERENCIA', descripcion_rol: 'Gerencia de infraestructura - análisis KPI' },
 ];
 
 const DEMO_USERS = [
   { nombre: 'Carlos', apellido: 'Mendoza', email: 'usuario@sgm.corp', roleName: 'USUARIO' },
   { nombre: 'Luis', apellido: 'Ramírez', email: 'tecnico@sgm.corp', roleName: 'TECNICO' },
   { nombre: 'Ana', apellido: 'Torres', email: 'admin@sgm.corp', roleName: 'ADMIN' },
-  { nombre: 'María', apellido: 'González', email: 'gerencia@sgm.corp', roleName: 'GERENCIA' },
 ];
 
 const ESTADOS_TICKET = [
@@ -37,11 +35,14 @@ const PRIORIDADES = [
   { nombre_prioridad: 'Critica', tiempo_sla_horas: 2 },
 ];
 
+// Catálogo único de categorías — se usa tanto para clasificar tickets
+// (tipo de falla) como para etiquetar técnicos (lo que sabe resolver).
 const CATEGORIAS = [
-  { nombre_categoria: 'Electrica', descripcion: 'Fallla eléctrica' },
-  { nombre_categoria: 'Estructural', descripcion: 'Falla estructural' },
-  { nombre_categoria: 'Sanitaria', descripcion: 'Falla sanitaria' },
-  { nombre_categoria: 'Otro', descripcion: 'Otra categoría' },
+  { nombre_categoria: 'eléctrica', descripcion: 'Fallas eléctricas y de iluminación' },
+  { nombre_categoria: 'hidráulica', descripcion: 'Fugas y obstrucciones de agua' },
+  { nombre_categoria: 'estructural', descripcion: 'Paredes, techos y pisos' },
+  { nombre_categoria: 'climatización', descripcion: 'Aires acondicionados y ventilación' },
+  { nombre_categoria: 'redes', descripcion: 'Conectividad y cableado de red' },
 ];
 
 async function main() {
@@ -101,7 +102,7 @@ async function main() {
       create: cat,
     });
   }
-  console.log('✓ Categorías de incidente creadas');
+  console.log('✓ Categorías creadas');
 }
 
 main()
