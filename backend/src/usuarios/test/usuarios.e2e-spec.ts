@@ -19,12 +19,12 @@ const mockPrisma: {
       count: jest.Mock;
     };
     rol: { findUnique: jest.Mock };
-    especialidad: {
+    categoria: {
       findMany: jest.Mock;
       create: jest.Mock;
       upsert: jest.Mock;
     };
-    usuarioEspecialidad: {
+    categoriaUsuario: {
       deleteMany: jest.Mock;
       createMany: jest.Mock;
     };
@@ -39,12 +39,12 @@ const mockPrisma: {
       count: jest.fn(),
     },
     rol: { findUnique: jest.fn() },
-    especialidad: {
+    categoria: {
       findMany: jest.fn(),
       create: jest.fn(),
       upsert: jest.fn(),
     },
-    usuarioEspecialidad: {
+    categoriaUsuario: {
       deleteMany: jest.fn(),
       createMany: jest.fn(),
     },
@@ -153,8 +153,8 @@ describe('CRUD Usuarios (e2e)', () => {
         nombre_rol: 'TECNICO',
       });
       mockPrisma.db.usuario.findUnique.mockResolvedValue(null);
-      mockPrisma.db.especialidad.upsert.mockResolvedValue({
-        id_especialidad: 10,
+      mockPrisma.db.categoria.upsert.mockResolvedValue({
+        id_categoria: 10,
       });
       mockPrisma.db.usuario.create.mockResolvedValue({
         uuid_usuario: 'uuid-juan',
@@ -166,18 +166,18 @@ describe('CRUD Usuarios (e2e)', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       const res = await request(app.getHttpServer())
         .post('/api/usuarios')
         .set('Cookie', `token=${adminToken}`)
-        .send({ ...baseDto, especialidades: ['Eléctrica'] })
+        .send({ ...baseDto, categorias: ['Eléctrica'] })
         .expect(201);
 
       expect(res.body).toHaveProperty('uuid', 'uuid-juan');
       expect(res.body).not.toHaveProperty('password_hash');
-      expect(res.body.especialidades).toHaveLength(1);
+      expect(res.body.categorias).toHaveLength(1);
     });
 
     it('con token ADMIN + rol SUPERADMIN → 403', async () => {
@@ -223,7 +223,7 @@ describe('CRUD Usuarios (e2e)', () => {
           fecha_registro: new Date(),
           fecha_actualizacion: new Date(),
           rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-          especialidades: [],
+          categorias: [],
         },
       ]);
 
@@ -259,7 +259,7 @@ describe('CRUD Usuarios (e2e)', () => {
   });
 
   describe('PATCH /api/usuarios/:uuid', () => {
-    it('ADMIN edita a TECNICO + cambia especialidades → 200', async () => {
+    it('ADMIN edita a TECNICO + cambia categorías → 200', async () => {
       mockPrisma.db.usuario.findUnique
         .mockResolvedValueOnce({
           id_usuario: 10,
@@ -269,13 +269,13 @@ describe('CRUD Usuarios (e2e)', () => {
           rol: { nombre_rol: 'TECNICO' },
         })
         .mockResolvedValueOnce(null);
-      mockPrisma.db.especialidad.upsert.mockResolvedValue({
-        id_especialidad: 20,
+      mockPrisma.db.categoria.upsert.mockResolvedValue({
+        id_categoria: 20,
       });
-      mockPrisma.db.usuarioEspecialidad.deleteMany.mockResolvedValue({
+      mockPrisma.db.categoriaUsuario.deleteMany.mockResolvedValue({
         count: 1,
       });
-      mockPrisma.db.usuarioEspecialidad.createMany.mockResolvedValue({
+      mockPrisma.db.categoriaUsuario.createMany.mockResolvedValue({
         count: 1,
       });
       mockPrisma.db.usuario.update.mockResolvedValue({
@@ -288,13 +288,13 @@ describe('CRUD Usuarios (e2e)', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        especialidades: [],
+        categorias: [],
       });
 
       const res = await request(app.getHttpServer())
         .patch('/api/usuarios/uuid-10')
         .set('Cookie', `token=${adminToken}`)
-        .send({ nombre: 'Nuevo Nombre', especialidades: ['Redes'] })
+        .send({ nombre: 'Nuevo Nombre', categorias: ['Redes'] })
         .expect(200);
 
       expect(res.body.nombre).toBe('Nuevo Nombre');
@@ -319,56 +319,56 @@ describe('CRUD Usuarios (e2e)', () => {
     });
   });
 
-  describe('GET /api/especialidades', () => {
+  describe('GET /api/categorias', () => {
     it('con cualquier usuario autenticado → 200', async () => {
-      mockPrisma.db.especialidad.findMany.mockResolvedValue([
+      mockPrisma.db.categoria.findMany.mockResolvedValue([
         {
-          id_especialidad: 1,
-          uuid_especialidad: 'uuid-esp-1',
-          nombre_especialidad: 'eléctrica',
+          id_categoria: 1,
+          uuid_categoria: 'uuid-cat-1',
+          nombre_categoria: 'eléctrica',
           descripcion: null,
           activo: true,
         },
       ]);
 
       const res = await request(app.getHttpServer())
-        .get('/api/especialidades')
+        .get('/api/categorias')
         .set('Cookie', `token=${tecnicoToken}`)
         .expect(200);
 
       expect(res.body).toHaveLength(1);
-      expect(res.body[0].nombre_especialidad).toBe('eléctrica');
+      expect(res.body[0].nombre_categoria).toBe('eléctrica');
     });
 
     it('sin token → 401', async () => {
-      await request(app.getHttpServer()).get('/api/especialidades').expect(401);
+      await request(app.getHttpServer()).get('/api/categorias').expect(401);
     });
   });
 
-  describe('POST /api/especialidades', () => {
+  describe('POST /api/categorias', () => {
     it('ADMIN → 201', async () => {
-      mockPrisma.db.especialidad.create.mockResolvedValue({
-        id_especialidad: 99,
-        uuid_especialidad: 'uuid-esp-99',
-        nombre_especialidad: 'nueva',
+      mockPrisma.db.categoria.create.mockResolvedValue({
+        id_categoria: 99,
+        uuid_categoria: 'uuid-cat-99',
+        nombre_categoria: 'nueva',
         descripcion: 'desc',
         activo: true,
       });
 
       const res = await request(app.getHttpServer())
-        .post('/api/especialidades')
+        .post('/api/categorias')
         .set('Cookie', `token=${adminToken}`)
-        .send({ nombre_especialidad: 'Nueva', descripcion: 'desc' })
+        .send({ nombre_categoria: 'Nueva', descripcion: 'desc' })
         .expect(201);
 
-      expect(res.body.nombre_especialidad).toBe('nueva');
+      expect(res.body.nombre_categoria).toBe('nueva');
     });
 
     it('TECNICO → 403', async () => {
       await request(app.getHttpServer())
-        .post('/api/especialidades')
+        .post('/api/categorias')
         .set('Cookie', `token=${tecnicoToken}`)
-        .send({ nombre_especialidad: 'X' })
+        .send({ nombre_categoria: 'X' })
         .expect(403);
     });
   });

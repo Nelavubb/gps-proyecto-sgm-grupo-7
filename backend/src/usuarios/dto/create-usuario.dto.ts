@@ -80,17 +80,17 @@ export class CreateUsuarioDto {
   id_rol!: number;
 
   @IsOptional()
-  @IsArray({ message: 'Las especialidades deben ser un arreglo.' })
+  @IsArray({ message: 'Las categorías deben ser un arreglo.' })
   @ArrayMaxSize(20, {
-    message: 'No se pueden asignar más de 20 especialidades.',
+    message: 'No se pueden asignar más de 20 categorías.',
   })
-  @ArrayUnique({ message: 'No se permiten especialidades duplicadas.' })
-  @IsString({ each: true, message: 'Cada especialidad debe ser un texto.' })
+  @ArrayUnique({ message: 'No se permiten categorías duplicadas.' })
+  @IsString({ each: true, message: 'Cada categoría debe ser un texto.' })
   @Transform(({ value }: { value: unknown }) => {
     if (!Array.isArray(value)) return value;
     return (value as unknown[]).map((v: unknown) =>
       typeof v === 'string' ? v.trim().toLowerCase() : v,
     );
   })
-  especialidades?: string[];
+  categorias?: string[];
 }

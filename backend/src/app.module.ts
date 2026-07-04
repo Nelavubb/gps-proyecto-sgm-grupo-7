@@ -3,7 +3,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UuidResolverModule } from './common/helpers/uuid-resolver.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
-import { EspecialidadesModule } from './especialidades/especialidades.module';
+import { CategoriasModule } from './categorias/categorias.module';
 
 @Module({
   imports: [
@@ -11,7 +11,7 @@ import { EspecialidadesModule } from './especialidades/especialidades.module';
     AuthModule,
     UuidResolverModule,
     UsuariosModule,
-    EspecialidadesModule,
+    CategoriasModule,
   ],
 })
 export class AppModule {}

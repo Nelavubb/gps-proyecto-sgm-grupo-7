@@ -65,9 +65,9 @@ export class UsuariosService {
     // Hash password
     const hashedPassword = await bcrypt.hash(dto.password, 10);
 
-    // Resolver especialidades (upsert por nombre normalizado)
-    const especialidadIds = dto.especialidades
-      ? await this.resolveEspecialidadIds(dto.especialidades)
+    // Resolver categorías (upsert por nombre normalizado)
+    const categoriaIds = dto.categorias
+      ? await this.resolveCategoriaIds(dto.categorias)
       : [];
 
     try {
@@ -79,16 +79,16 @@ export class UsuariosService {
           password_hash: hashedPassword,
           telefono: dto.telefono,
           id_rol: dto.id_rol,
-          especialidades: {
-            create: especialidadIds.map((id_especialidad) => ({
-              id_especialidad,
+          categorias: {
+            create: categoriaIds.map((id_categoria) => ({
+              id_categoria,
             })),
           },
         },
         include: {
           rol: { select: { id_rol: true, nombre_rol: true } },
-          especialidades: {
-            include: { especialidad: true },
+          categorias: {
+            include: { categoria: true },
           },
         },
       });
@@ -160,7 +160,7 @@ export class UsuariosService {
         where,
         include: {
           rol: { select: { id_rol: true, nombre_rol: true } },
-          especialidades: { include: { especialidad: true } },
+          categorias: { include: { categoria: true } },
         },
         orderBy: { id_usuario: 'asc' },
         skip,
@@ -183,7 +183,7 @@ export class UsuariosService {
       where: { id_usuario: id },
       include: {
         rol: { select: { id_rol: true, nombre_rol: true } },
-        especialidades: { include: { especialidad: true } },
+        categorias: { include: { categoria: true } },
       },
     });
     if (!user) {
@@ -248,17 +248,17 @@ export class UsuariosService {
       data.password_hash = await bcrypt.hash(dto.password, 10);
     }
 
-    // Reemplazo completo de especialidades si vienen
-    if (dto.especialidades !== undefined) {
-      const newIds = await this.resolveEspecialidadIds(dto.especialidades);
-      await this.prisma.db.usuarioEspecialidad.deleteMany({
+    // Reemplazo completo de categorías si vienen
+    if (dto.categorias !== undefined) {
+      const newIds = await this.resolveCategoriaIds(dto.categorias);
+      await this.prisma.db.categoriaUsuario.deleteMany({
         where: { id_usuario: id },
       });
       if (newIds.length > 0) {
-        await this.prisma.db.usuarioEspecialidad.createMany({
-          data: newIds.map((id_especialidad) => ({
+        await this.prisma.db.categoriaUsuario.createMany({
+          data: newIds.map((id_categoria) => ({
             id_usuario: id,
-            id_especialidad,
+            id_categoria,
           })),
         });
       }
@@ -269,7 +269,7 @@ export class UsuariosService {
       data,
       include: {
         rol: { select: { id_rol: true, nombre_rol: true } },
-        especialidades: { include: { especialidad: true } },
+        categorias: { include: { categoria: true } },
       },
     });
 
@@ -302,7 +302,7 @@ export class UsuariosService {
       data: { activo },
       include: {
         rol: { select: { id_rol: true, nombre_rol: true } },
-        especialidades: { include: { especialidad: true } },
+        categorias: { include: { categoria: true } },
       },
     });
 
@@ -326,19 +326,19 @@ export class UsuariosService {
     throw new ForbiddenException('Acceso denegado');
   }
 
-  private async resolveEspecialidadIds(nombres: string[]): Promise<number[]> {
+  private async resolveCategoriaIds(nombres: string[]): Promise<number[]> {
     const normalizados = nombres
       .map((n) => n.trim().toLowerCase())
       .filter(Boolean);
     const unique = [...new Set(normalizados)];
     const ids: number[] = [];
     for (const nombre of unique) {
-      const esp = await this.prisma.db.especialidad.upsert({
-        where: { nombre_especialidad: nombre },
+      const cat = await this.prisma.db.categoria.upsert({
+        where: { nombre_categoria: nombre },
         update: {},
-        create: { nombre_especialidad: nombre, activo: true },
+        create: { nombre_categoria: nombre, activo: true },
       });
-      ids.push(esp.id_especialidad);
+      ids.push(cat.id_categoria);
     }
     return ids;
   }
@@ -353,8 +353,8 @@ export class UsuariosService {
     fecha_registro: Date;
     fecha_actualizacion: Date;
     rol: { id_rol: number; nombre_rol: string };
-    especialidades: {
-      especialidad: { uuid_especialidad: string; nombre_especialidad: string };
+    categorias: {
+      categoria: { uuid_categoria: string; nombre_categoria: string };
     }[];
   }): UsuarioResponse {
     return {
@@ -370,9 +370,9 @@ export class UsuariosService {
         id_rol: user.rol.id_rol,
         nombre_rol: user.rol.nombre_rol,
       },
-      especialidades: user.especialidades.map((ue) => ({
-        uuid: ue.especialidad.uuid_especialidad,
-        nombre: ue.especialidad.nombre_especialidad,
+      categorias: user.categorias.map((uc) => ({
+        uuid: uc.categoria.uuid_categoria,
+        nombre: uc.categoria.nombre_categoria,
       })),
     };
   }
