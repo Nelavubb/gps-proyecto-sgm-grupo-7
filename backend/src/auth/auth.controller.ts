@@ -59,6 +59,6 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   me(@Req() req: Request) {
-    return { user: (req as unknown as { user: unknown }).user };
+    return { user: (req as Request & { user?: unknown }).user };
   }
 }
