@@ -6,9 +6,15 @@ import {
   Req,
   Get,
   Param,
+  Patch,
+  Delete,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { TicketsService } from './tickets.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
+import { UpdatePriorityDto } from './dto/update-priority.dto';
+import { CreatePriorityCatalogDto } from './dto/create-priority-catalog.dto';
+import { UpdatePriorityCatalogDto } from './dto/update-priority-catalog.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Request } from 'express';
 
@@ -26,7 +32,7 @@ interface RequestConUsuario extends Request {
 @Controller('tickets')
 @UseGuards(JwtAuthGuard)
 export class TicketsController {
-  constructor(private readonly ticketsService: TicketsService) {}
+  constructor(private readonly ticketsService: TicketsService) { }
 
   // Endpoint para crear un nuevo ticket. El frontend enviará una solicitud POST a /api/tickets
   @Post()
@@ -44,10 +50,58 @@ export class TicketsController {
   async findAll() {
     return await this.ticketsService.findAll();
   }
+
+  @Get('prioridades')
+  async getPrioridades() {
+    return await this.ticketsService.findPrioridades();
+  }
+
   // Endpoint para obtener un ticket específico por su UUID
   @Get(':uuid')
   async findOne(@Param('uuid') uuid: string) {
     // El frontend enviará /api/tickets/123e4567-e89b...
     return await this.ticketsService.findOneByUuid(uuid);
+  }
+
+  @Patch(':uuid/priority')
+  async updatePriority(
+    @Param('uuid') uuid: string,
+    @Body() updatePriorityDto: UpdatePriorityDto,
+    @Req() req: RequestConUsuario,
+  ) {
+    const idUsuario = req.user.userId;
+    return await this.ticketsService.updatePriority(
+      uuid,
+      updatePriorityDto,
+      idUsuario,
+    );
+  }
+
+  // Crear una prioridad nueva (Admin)
+  @Post('prioridades')
+  async createPriority(
+    @Body() dto: CreatePriorityCatalogDto,
+    @Req() req: RequestConUsuario,
+  ) {
+    return await this.ticketsService.createPriority(dto, req.user.userId);
+  }
+
+  // Modificar una prioridad (Admin)
+  @Patch('prioridades/:id')
+  async updatePriorityCatalog(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePriorityCatalogDto,
+    @Req() req: RequestConUsuario,
+  ) {
+    return await this.ticketsService.updatePriorityCatalog(id, dto, req.user.userId);
+  }
+
+  // Eliminar una prioridad (Admin)
+  @Delete('prioridades/:id')
+  async deletePriority(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: RequestConUsuario,
+  ) {
+    return await this.ticketsService.deletePriority(id, req.user.userId);
   }
 }
