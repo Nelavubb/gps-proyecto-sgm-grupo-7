@@ -26,7 +26,6 @@ DROP TABLE "categoria_incidente";
 -- CreateTable
 CREATE TABLE "categoria" (
     "id_categoria" SERIAL NOT NULL,
-    "uuid_categoria" VARCHAR(36) NOT NULL,
     "nombre_categoria" VARCHAR(100) NOT NULL,
     "descripcion" TEXT,
     "activo" BOOLEAN NOT NULL DEFAULT true,
@@ -37,7 +36,6 @@ CREATE TABLE "categoria" (
 -- CreateTable
 CREATE TABLE "categorias_usuario" (
     "id_categorias_usuario" SERIAL NOT NULL,
-    "uuid_categorias_usuario" VARCHAR(36) NOT NULL,
     "id_categoria" INTEGER NOT NULL,
     "id_usuario" INTEGER NOT NULL,
 
@@ -47,7 +45,6 @@ CREATE TABLE "categorias_usuario" (
 -- CreateTable
 CREATE TABLE "categorias_ticket" (
     "id_categorias_ticket" SERIAL NOT NULL,
-    "uuid_categorias_ticket" VARCHAR(36) NOT NULL,
     "id_categoria" INTEGER NOT NULL,
     "id_ticket" INTEGER NOT NULL,
 
@@ -55,19 +52,10 @@ CREATE TABLE "categorias_ticket" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "categoria_uuid_categoria_key" ON "categoria"("uuid_categoria");
-
--- CreateIndex
 CREATE UNIQUE INDEX "categoria_nombre_categoria_key" ON "categoria"("nombre_categoria");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "categorias_usuario_uuid_categorias_usuario_key" ON "categorias_usuario"("uuid_categorias_usuario");
-
--- CreateIndex
 CREATE UNIQUE INDEX "categorias_usuario_id_usuario_id_categoria_key" ON "categorias_usuario"("id_usuario", "id_categoria");
-
--- CreateIndex
-CREATE UNIQUE INDEX "categorias_ticket_uuid_categorias_ticket_key" ON "categorias_ticket"("uuid_categorias_ticket");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "categorias_ticket_id_categoria_id_ticket_key" ON "categorias_ticket"("id_categoria", "id_ticket");

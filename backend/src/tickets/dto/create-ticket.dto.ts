@@ -8,6 +8,7 @@ import {
   IsPositive,
   Min,
   Max,
+  IsArray,
 } from 'class-validator';
 
 export class CreateTicketDto {
@@ -37,10 +38,10 @@ export class CreateTicketDto {
   @Max(180)
   longitud?: number;
 
-  @IsInt()
-  @IsPositive()
+  @IsArray()
+  @IsInt({ each: true })
   @IsNotEmpty()
-  id_categoria_incidente!: number;
+  ids_categorias!: number[];
 
   @IsInt()
   @IsPositive()

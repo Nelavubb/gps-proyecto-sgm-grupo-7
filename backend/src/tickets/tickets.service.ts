@@ -21,6 +21,7 @@ export class TicketsService {
 
   // Método para crear un nuevo ticket
   async createTicket(userId: number, dto: CreateTicketDto) {
+    // 1. Validar que la prioridad exista
     const prioridad = await this.prisma.db.prioridadTicket.findUnique({
       where: { id_prioridad: dto.id_prioridad },
     });
@@ -29,12 +30,22 @@ export class TicketsService {
       throw new NotFoundException('La prioridad seleccionada no es válida');
     }
 
+    // 2. Validar que TODAS las categorías seleccionadas existan en la BD
+    const categoriasExistentes = await this.prisma.db.categoria.findMany({
+      where: { id_categoria: { in: dto.ids_categorias } },
+    });
+
+    if (categoriasExistentes.length !== dto.ids_categorias.length) {
+      throw new NotFoundException('Una o más categorías seleccionadas no son válidas');
+    }
+
     const fechaVencimiento = new Date();
     fechaVencimiento.setHours(
       fechaVencimiento.getHours() + prioridad.tiempo_sla_horas,
     );
 
     return this.prisma.db.$transaction(async (tx) => {
+      // 3. Crear el ticket asociándolo a múltiples categorías mediante la tabla intermedia
       const nuevoTicket = await tx.ticket.create({
         data: {
           titulo: dto.titulo,
@@ -43,10 +54,15 @@ export class TicketsService {
           latitud: dto.latitud,
           longitud: dto.longitud,
           id_creador: userId,
-          id_categoria_incidente: dto.id_categoria_incidente,
           id_prioridad: dto.id_prioridad,
           id_estado: dto.id_estado,
           fecha_vencimiento_sla: fechaVencimiento,
+          // Relación N:M
+          categorias_ticket: {
+            create: dto.ids_categorias.map((id) => ({
+              id_categoria: id,
+            })),
+          },
         },
       });
 
@@ -64,6 +80,7 @@ export class TicketsService {
     });
   }
 
+
   // Método adicional para listar tickets (útil para pruebas)
   async findAll() {
     return this.prisma.db.ticket.findMany({
@@ -71,7 +88,11 @@ export class TicketsService {
       include: {
         estado: true,
         prioridad: true,
-        categoria_incidente: true,
+        categorias_ticket: {
+          include: {
+            categoria: true,
+          },
+        },
         // Traemos al creador, pero OMITIMOS el password_hash por seguridad
         creador: {
           select: {
@@ -96,7 +117,11 @@ export class TicketsService {
       include: {
         estado: true,
         prioridad: true,
-        categoria_incidente: true,
+        categorias_ticket: {
+          include: {
+            categoria: true,
+          },
+        },
         creador: {
           select: {
             uuid_usuario: true,
@@ -177,7 +202,11 @@ export class TicketsService {
         include: {
           estado: true,
           prioridad: true,
-          categoria_incidente: true,
+          categorias_ticket: {
+            include: {
+              categoria: true,
+            },
+          },
         },
       });
 
@@ -353,7 +382,11 @@ export class TicketsService {
         include: {
           estado: true,
           prioridad: true,
-          categoria_incidente: true,
+          categorias_ticket: {
+            include: {
+              categoria: true,
+            },
+          },
         },
       });
       // Si se está FINALIZANDO el ticket, creamos obligatoriamente la validación de cierre (1-1)

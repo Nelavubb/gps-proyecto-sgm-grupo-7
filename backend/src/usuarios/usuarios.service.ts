@@ -31,7 +31,7 @@ export class UsuariosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly uuidResolver: UuidResolverHelper,
-  ) {}
+  ) { }
 
   // ── CREATE ─────────────────────────────────────────────────
   async create(
@@ -79,7 +79,7 @@ export class UsuariosService {
           password_hash: hashedPassword,
           telefono: dto.telefono,
           id_rol: dto.id_rol,
-          categorias: {
+          categorias_usuario: {
             create: categoriaIds.map((id_categoria) => ({
               id_categoria,
             })),
@@ -87,7 +87,7 @@ export class UsuariosService {
         },
         include: {
           rol: { select: { id_rol: true, nombre_rol: true } },
-          categorias: {
+          categorias_usuario: {
             include: { categoria: true },
           },
         },
@@ -160,7 +160,7 @@ export class UsuariosService {
         where,
         include: {
           rol: { select: { id_rol: true, nombre_rol: true } },
-          categorias: { include: { categoria: true } },
+          categorias_usuario: { include: { categoria: true } },
         },
         orderBy: { id_usuario: 'asc' },
         skip,
@@ -183,7 +183,7 @@ export class UsuariosService {
       where: { id_usuario: id },
       include: {
         rol: { select: { id_rol: true, nombre_rol: true } },
-        categorias: { include: { categoria: true } },
+        categorias_usuario: { include: { categoria: true } },
       },
     });
     if (!user) {
@@ -259,7 +259,7 @@ export class UsuariosService {
       data,
       include: {
         rol: { select: { id_rol: true, nombre_rol: true } },
-        categorias: { include: { categoria: true } },
+        categorias_usuario: { include: { categoria: true } },
       },
     });
 
@@ -292,7 +292,7 @@ export class UsuariosService {
       data: { activo },
       include: {
         rol: { select: { id_rol: true, nombre_rol: true } },
-        categorias: { include: { categoria: true } },
+        categorias_usuario: { include: { categoria: true } },
       },
     });
 
@@ -360,8 +360,8 @@ export class UsuariosService {
     fecha_registro: Date;
     fecha_actualizacion: Date;
     rol: { id_rol: number; nombre_rol: string };
-    categorias: {
-      categoria: { uuid_categoria: string; nombre_categoria: string };
+    categorias_usuario: {
+      categoria: { id_categoria: number; nombre_categoria: string };
     }[];
   }): UsuarioResponse {
     return {
@@ -377,8 +377,8 @@ export class UsuariosService {
         id_rol: user.rol.id_rol,
         nombre_rol: user.rol.nombre_rol,
       },
-      categorias: user.categorias.map((uc) => ({
-        uuid: uc.categoria.uuid_categoria,
+      categorias: user.categorias_usuario.map((uc) => ({
+        id: uc.categoria.id_categoria,
         nombre: uc.categoria.nombre_categoria,
       })),
     };

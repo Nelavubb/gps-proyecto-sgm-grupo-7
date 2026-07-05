@@ -324,7 +324,6 @@ describe('CRUD Usuarios (e2e)', () => {
       mockPrisma.db.categoria.findMany.mockResolvedValue([
         {
           id_categoria: 1,
-          uuid_categoria: 'uuid-cat-1',
           nombre_categoria: 'eléctrica',
           descripcion: null,
           activo: true,
@@ -349,7 +348,6 @@ describe('CRUD Usuarios (e2e)', () => {
     it('ADMIN → 201', async () => {
       mockPrisma.db.categoria.create.mockResolvedValue({
         id_categoria: 99,
-        uuid_categoria: 'uuid-cat-99',
         nombre_categoria: 'nueva',
         descripcion: 'desc',
         activo: true,
