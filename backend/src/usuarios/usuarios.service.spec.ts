@@ -115,13 +115,13 @@ describe('UsuariosService', () => {
         categorias: [
           {
             categoria: {
-              uuid_categoria: 'uuid-cat-1',
+              id_categoria: 1,
               nombre_categoria: 'eléctrica',
             },
           },
           {
             categoria: {
-              uuid_categoria: 'uuid-cat-2',
+              id_categoria: 2,
               nombre_categoria: 'redes',
             },
           },
