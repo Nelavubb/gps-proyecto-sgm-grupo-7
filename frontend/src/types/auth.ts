@@ -40,6 +40,7 @@ export interface VerifyEmailRequest {
 
 export interface VerifyEmailResponse {
   message: string;
+  user: User;
 }
 
 export interface ResendCodeRequest {

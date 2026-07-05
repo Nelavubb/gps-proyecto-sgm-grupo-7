@@ -50,7 +50,7 @@ export class AuthService {
       const codigo = this.generateVerificationCode();
       const expiracion = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
 
-      await this.prisma.db.usuario.create({
+      const newUser = await this.prisma.db.usuario.create({
         data: {
           nombre: registerUserDto.nombre,
           apellido: registerUserDto.apellido,
@@ -64,12 +64,22 @@ export class AuthService {
         },
       });
 
-      // Enviar correo de verificación
-      await this.mailService.sendVerificationCode(
-        registerUserDto.email,
-        registerUserDto.nombre,
-        codigo,
-      );
+      // Enviar correo de verificación — si falla, eliminamos el usuario
+      try {
+        await this.mailService.sendVerificationCode(
+          registerUserDto.email,
+          registerUserDto.nombre,
+          codigo,
+        );
+      } catch (mailError) {
+        // Rollback: eliminar el usuario recién creado
+        await this.prisma.db.usuario.delete({
+          where: { id_usuario: newUser.id_usuario },
+        });
+        throw new InternalServerErrorException(
+          'No se pudo enviar el correo de verificación. Por favor, inténtalo de nuevo más tarde.',
+        );
+      }
 
       return {
         message:
@@ -92,13 +102,18 @@ export class AuthService {
 
   async verifyEmail(
     verifyEmailDto: VerifyEmailDto,
-  ): Promise<{ message: string }> {
+  ) {
     const user = await this.prisma.db.usuario.findUnique({
       where: { email: verifyEmailDto.email },
+      include: {
+        rol: { select: { nombre_rol: true } },
+      },
     });
 
     if (!user) {
-      throw new BadRequestException('No se encontró un usuario con ese correo.');
+      throw new BadRequestException(
+        'No se encontró un usuario con ese correo.',
+      );
     }
 
     if (user.email_verificado) {
@@ -131,7 +146,24 @@ export class AuthService {
       },
     });
 
-    return { message: 'Correo verificado exitosamente. Ya puedes iniciar sesión.' };
+    const payload = {
+      sub: user.id_usuario,
+      email: user.email,
+      rol: user.id_rol,
+      rol_nombre: user.rol.nombre_rol,
+    };
+
+    return { 
+      message: 'Correo verificado exitosamente.',
+      access_token: this.jwtService.sign(payload),
+      user: {
+        id: user.id_usuario,
+        nombre: user.nombre,
+        apellido: user.apellido,
+        email: user.email,
+        rol: user.id_rol,
+      },
+    };
   }
 
   async resendVerificationCode(email: string): Promise<{ message: string }> {

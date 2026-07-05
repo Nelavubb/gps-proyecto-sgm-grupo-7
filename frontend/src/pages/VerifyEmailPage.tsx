@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
+import { useAuthStore } from '../store/authStore';
 import Icon from '../components/Icon';
 import Button from '../components/Button';
 import { authService } from '../services/authService';
@@ -24,6 +25,7 @@ export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const email = searchParams.get('email') || '';
+  const setUser = useAuthStore((s) => s.setUser);
 
   const [code, setCode] = useState<string[]>(Array(CODE_LENGTH).fill(''));
   const [serverError, setServerError] = useState<string | null>(null);
@@ -54,8 +56,9 @@ export default function VerifyEmailPage() {
     onSuccess: (data) => {
       setSuccessMessage(data.message);
       setServerError(null);
+      setUser(data.user);
       setTimeout(() => {
-        navigate('/login', { replace: true });
+        navigate('/', { replace: true });
       }, 2000);
     },
     onError: (err) => {
