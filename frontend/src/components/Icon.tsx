@@ -10,7 +10,14 @@ interface IconProps {
     | 'shield'
     | 'chart'
     | 'eye'
-    | 'eye-off';
+    | 'eye-off'
+    | 'search'
+    | 'filter'
+    | 'chevron-left'
+    | 'chevron-right'
+    | 'users'
+    | 'x'
+    | 'check';
   className?: string;
 }
 
@@ -32,6 +39,13 @@ const paths: Record<IconProps['name'], string> = {
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z',
   'eye-off':
     'M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22',
+  search: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
+  filter: 'M22 3H2l8 9.46V19l4 2v-8.54L22 3z',
+  'chevron-left': 'M15 18l-6-6 6-6',
+  'chevron-right': 'M9 18l6-6-6-6',
+  users: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 3a4 4 0 100 8 4 4 0 000-8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75',
+  x: 'M18 6L6 18M6 6l12 12',
+  check: 'M20 6L9 17l-5-5',
 };
 
 export default function Icon({ name, className = 'w-5 h-5' }: IconProps) {

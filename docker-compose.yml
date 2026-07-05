@@ -18,10 +18,10 @@ services:
       - postgres_data:/var/lib/postgresql/data # Persiste los datos aunque el contenedor se destruya
     healthcheck:
       #docker verificará que PostgreSQL esté listo antes de que el backend intente conectarse
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 10s   #revisar cada 10seg
-      timeout: 5s     #tiempo de espera max 5seg
-      retries: 5      #reintenta 5 veces antes de fallar
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 10s #revisar cada 10seg
+      timeout: 5s #tiempo de espera max 5seg
+      retries: 5 #reintenta 5 veces antes de fallar
 
   backend:
     container_name: sgm_backend
@@ -38,7 +38,7 @@ services:
     volumes:
       - .:/app # Sincroniza el código local con el contenedor
       # Protegemos todas las carpetas node_modules para evitar conflictos de dependencias entre host y contenedor
-      - /app/node_modules 
+      - /app/node_modules
       - /app/backend/node_modules
       - /app/frontend/node_modules
       - pnpm_store:/pnpm # Volumen para el store de pnpm
