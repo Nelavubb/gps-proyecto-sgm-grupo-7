@@ -25,4 +25,3 @@ import { MailModule } from '../mail/mail.module';
   exports: [AuthService],
 })
 export class AuthModule {}
-
