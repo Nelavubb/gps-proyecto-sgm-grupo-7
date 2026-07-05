@@ -68,9 +68,6 @@ describe('CRUD Usuarios (e2e)', () => {
       { secret: 'test-secret' },
     );
 
-      { sub: 99, email: 'super@sgm.corp', rol: 1, rol_nombre: 'SUPERADMIN' },
-      { secret: 'test-secret' },
-    );
     tecnicoToken = jwt.sign(
       { sub: 5, email: 'tecnico@sgm.corp', rol: 3, rol_nombre: 'TECNICO' },
       { secret: 'test-secret' },
