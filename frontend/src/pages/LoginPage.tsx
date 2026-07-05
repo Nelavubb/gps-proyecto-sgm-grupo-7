@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormValues } from '../schemas/login.schema';
@@ -149,7 +150,9 @@ export default function LoginPage() {
 
           <p className="mt-6 text-center text-xs text-stone-400">
             ¿No tiene cuenta?{' '}
-            <span className="text-stone-500">(Próximamente)</span>
+            <Link to="/register" className="font-semibold text-emerald-700">
+              Crear usuario
+            </Link>
           </p>
         </div>
       </main>
