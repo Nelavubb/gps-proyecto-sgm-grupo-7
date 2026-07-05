@@ -7,11 +7,14 @@ import {
   Res,
   UseGuards,
   Req,
+  Get,
 } from '@nestjs/common';
 import type { Response, Request } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterUserDto } from './dto/register-user.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
+import { ResendCodeDto } from './dto/resend-code.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 const COOKIE_OPTIONS = {
@@ -28,13 +31,25 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  async register(
-    @Body() registerUserDto: RegisterUserDto,
+  async register(@Body() registerUserDto: RegisterUserDto) {
+    return this.authService.registerUser(registerUserDto);
+  }
+
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(
+    @Body() verifyEmailDto: VerifyEmailDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.registerUser(registerUserDto);
+    const result = await this.authService.verifyEmail(verifyEmailDto);
     res.cookie('token', result.access_token, COOKIE_OPTIONS);
-    return { user: result.user };
+    return { message: result.message, user: result.user };
+  }
+
+  @Post('resend-code')
+  @HttpCode(HttpStatus.OK)
+  async resendCode(@Body() resendCodeDto: ResendCodeDto) {
+    return this.authService.resendVerificationCode(resendCodeDto.email);
   }
 
   @Post('login')
@@ -55,7 +70,7 @@ export class AuthController {
     return { message: 'Sesión cerrada' };
   }
 
-  @Post('me')
+  @Get('me')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   me(@Req() req: Request) {

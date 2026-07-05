@@ -72,6 +72,7 @@ async function main() {
         email: userData.email,
         password_hash: hashedPassword,
         id_rol: role.id_rol,
+        email_verificado: true,
       },
     });
     console.log(`✓ ${userData.roleName}: ${userData.email}`);

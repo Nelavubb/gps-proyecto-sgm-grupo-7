@@ -7,7 +7,7 @@ export class CategoriasService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll() {
-    return this.prisma.db.categoria.findMany({
+    return await this.prisma.db.categoria.findMany({
       where: { activo: true },
       orderBy: { nombre_categoria: 'asc' },
     });
