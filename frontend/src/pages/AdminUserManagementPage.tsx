@@ -77,6 +77,7 @@ export default function AdminUserManagementPage() {
 
   /* Reset page when filters change */
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPage(1);
   }, [selectedRol, selectedStatus, selectedCategoria]);
 
