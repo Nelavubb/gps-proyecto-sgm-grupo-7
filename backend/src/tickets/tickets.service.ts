@@ -11,6 +11,7 @@ import { UuidResolverHelper } from '../common/helpers/uuid-resolver.helper';
 import { CreatePriorityCatalogDto } from './dto/create-priority-catalog.dto';
 import { UpdatePriorityCatalogDto } from './dto/update-priority-catalog.dto';
 import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
+import { AssignTecnicoDto } from './dto/assign-tecnico.dto';
 
 @Injectable()
 export class TicketsService {
@@ -225,6 +226,75 @@ export class TicketsService {
     });
   }
 
+  async assignTecnico(
+    ticketUuid: string,
+    dto: AssignTecnicoDto,
+    adminUserId: number,
+  ) {
+    // 1. Validar que el usuario que asigna sea ADMIN
+    await this.checkAdminRole(adminUserId);
+
+    // 2. Resolver el ID del ticket
+    const idTicket = await this.uuidResolver.resolveTicket(ticketUuid);
+
+    // 3. Resolver el ID del técnico y comprobar que exista
+    const idTecnico = await this.uuidResolver.resolveUsuario(dto.uuid_tecnico);
+    const tecnico = await this.prisma.db.usuario.findUnique({
+      where: { id_usuario: idTecnico },
+      include: { rol: true },
+    });
+
+    if (!tecnico || tecnico.rol.nombre_rol !== 'TECNICO') {
+      throw new NotFoundException(
+        'El usuario seleccionado no es un técnico válido',
+      );
+    }
+
+    // 4. Obtener información del ticket actual
+    const ticketActual = await this.prisma.db.ticket.findUnique({
+      where: { id_ticket: idTicket },
+      include: { estado: true },
+    });
+
+    if (!ticketActual) {
+      throw new NotFoundException('El ticket no existe');
+    }
+
+    // 5. Ejecutar la transacción
+    return this.prisma.db.$transaction(async (tx) => {
+      // Crear registro de asignación directo
+      const asignacion = await tx.asignacionTicket.create({
+        data: {
+          id_ticket: idTicket,
+          id_tecnico: idTecnico,
+          estado_asignacion: 'Asignado',
+        },
+      });
+
+      // Actualizar el estado del ticket a "Asignado" (ID 2 en el catálogo)
+      await tx.ticket.update({
+        where: { id_ticket: idTicket },
+        data: {
+          id_estado: 2, // Estado Asignado
+        },
+      });
+
+      // Registrar la acción en el historial
+      await tx.historialTicket.create({
+        data: {
+          id_ticket: idTicket,
+          id_usuario_accion: adminUserId,
+          accion: 'ASIGNACION_TECNICO',
+          valor_anterior: ticketActual.estado.nombre_estado,
+          valor_nuevo: `Asignado a técnico: ${tecnico.nombre} ${tecnico.apellido}`,
+        },
+      });
+
+      return asignacion;
+    });
+  }
+
+
   async findPrioridades() {
     return this.prisma.db.prioridadTicket.findMany({
       orderBy: { id_prioridad: 'asc' },
@@ -335,7 +405,7 @@ export class TicketsService {
       include: {
         estado: true,
         asignaciones: {
-          where: { estado_asignacion: 'Aceptada' }, // Solo técnicos que aceptaron
+          where: { estado_asignacion: 'Asignado' }, // Solo técnicos asignados
           select: { id_tecnico: true },
         },
       },
