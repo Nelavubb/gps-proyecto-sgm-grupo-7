@@ -71,7 +71,7 @@ export class AuthService {
           registerUserDto.nombre,
           codigo,
         );
-      } catch (mailError) {
+      } catch {
         // Rollback: eliminar el usuario recién creado
         await this.prisma.db.usuario.delete({
           where: { id_usuario: newUser.id_usuario },
@@ -100,9 +100,7 @@ export class AuthService {
     }
   }
 
-  async verifyEmail(
-    verifyEmailDto: VerifyEmailDto,
-  ) {
+  async verifyEmail(verifyEmailDto: VerifyEmailDto) {
     const user = await this.prisma.db.usuario.findUnique({
       where: { email: verifyEmailDto.email },
       include: {
@@ -153,7 +151,7 @@ export class AuthService {
       rol_nombre: user.rol.nombre_rol,
     };
 
-    return { 
+    return {
       message: 'Correo verificado exitosamente.',
       access_token: this.jwtService.sign(payload),
       user: {
@@ -172,7 +170,9 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new BadRequestException('No se encontró un usuario con ese correo.');
+      throw new BadRequestException(
+        'No se encontró un usuario con ese correo.',
+      );
     }
 
     if (user.email_verificado) {

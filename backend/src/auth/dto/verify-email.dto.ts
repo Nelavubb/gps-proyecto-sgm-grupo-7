@@ -3,10 +3,7 @@ import { IsEmail, IsNotEmpty, IsString, Length } from 'class-validator';
 export class VerifyEmailDto {
   @IsString({ message: 'El email debe ser una cadena de texto.' })
   @IsNotEmpty({ message: 'El email es obligatorio.' })
-  @IsEmail(
-    {},
-    { message: 'El formato del email no es válido.' },
-  )
+  @IsEmail({}, { message: 'El formato del email no es válido.' })
   email!: string;
 
   @IsString({ message: 'El código debe ser una cadena de texto.' })
