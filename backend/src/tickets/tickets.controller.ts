@@ -16,6 +16,7 @@ import { UpdatePriorityDto } from './dto/update-priority.dto';
 import { CreatePriorityCatalogDto } from './dto/create-priority-catalog.dto';
 import { UpdatePriorityCatalogDto } from './dto/update-priority-catalog.dto';
 import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
+import { AssignTecnicoDto } from './dto/assign-tecnico.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Request } from 'express';
 
@@ -128,4 +129,15 @@ export class TicketsController {
       idUsuario,
     );
   }
+
+  @Post(':uuid/asignar')
+  async assignTecnico(
+    @Param('uuid') uuid: string,
+    @Body() dto: AssignTecnicoDto,
+    @Req() req: RequestConUsuario,
+  ) {
+    const idUsuarioAdmin = req.user.userId;
+    return await this.ticketsService.assignTecnico(uuid, dto, idUsuarioAdmin);
+  }
+
 }
