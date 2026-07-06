@@ -390,6 +390,27 @@ docker compose up --build
 
 ---
 
+### ❌ "Cannot find module 'nodemailer'" (u otra dependencia) / "Cannot find type definition file for 'node'"
+
+Aunque hagas `docker compose up --build`, los `node_modules` de los contenedores viven en
+**volúmenes anónimos** (`/app/node_modules`, `/app/backend/node_modules`, `/app/frontend/node_modules`)
+que **no se recrean** con `--build`. Si una dependencia se agregó al `package.json` después de que
+el volumen se creó por primera vez, el volumen viejo tapa el `node_modules` de la imagen nueva y el
+backend falla al compilar con errores tipo `Cannot find module 'nodemailer'`.
+
+> ⚠️ **NO** lo arregles con `pnpm install` dentro del contenedor en caliente
+> (`docker compose exec backend pnpm install`). Eso deja el `node_modules` inconsistente y suele
+> derivar en un segundo error: `Cannot find type definition file for 'node'`.
+
+**Arreglo correcto** — recrear los volúmenes desde cero (la BD se re-siembra sola con el seed):
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+---
+
 ### ❌ Error en migración al levantar
 
 ```bash

@@ -8,7 +8,7 @@ export interface UsuarioRol {
   nombre_rol: string;
 }
 
-export interface UsuarioListItem {
+export interface Usuario {
   uuid: string;
   nombre: string;
   apellido: string;
@@ -21,6 +21,17 @@ export interface UsuarioListItem {
   categorias: UsuarioCategoria[];
 }
 
+// Alias to avoid breaking HEAD
+export type UsuarioListItem = Usuario;
+
+export interface PaginatedUsuarios {
+  data: Usuario[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+// Alias to avoid breaking HEAD
 export interface UsuarioListResponse {
   data: UsuarioListItem[];
   total: number;
