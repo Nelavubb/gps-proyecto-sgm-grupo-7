@@ -1,16 +1,24 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useUsuarios } from '../hooks/useUsuarios';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { useUsuarios, useUpdateUsuario, useToggleActivo } from '../hooks/useUsuarios';
+import { useAuthStore } from '../store/authStore';
 import Icon from '../components/Icon';
 import type { UsuarioFilters, UsuarioListItem } from '../types/usuario';
 
 /* ─── Mapas de roles ──────────────────────────────────────── */
 const ROLE_OPTIONS: { label: string; value: number | undefined }[] = [
   { label: 'Todos los roles', value: undefined },
-  { label: 'SuperAdmin', value: 1 },
-  { label: 'Administrador', value: 2 },
-  { label: 'Técnico', value: 3 },
-  { label: 'Usuario', value: 4 },
+  { label: 'SuperAdmin', value: 4 },
+  { label: 'Administrador', value: 3 },
+  { label: 'Técnico', value: 2 },
+  { label: 'Usuario', value: 1 },
 ];
+
+const ROLE_VALUES: Record<string, number> = {
+  SUPERADMIN: 4,
+  ADMIN: 3,
+  TECNICO: 2,
+  USUARIO: 1,
+};
 
 const ROLE_BADGE: Record<string, string> = {
   SUPERADMIN:
@@ -44,7 +52,7 @@ function formatDate(iso: string) {
 function SkeletonRow() {
   return (
     <tr className="animate-pulse">
-      {Array.from({ length: 6 }).map((_, i) => (
+      {Array.from({ length: 8 }).map((_, i) => (
         <td key={i} className="px-5 py-4">
           <div className="h-4 rounded bg-stone-200" />
         </td>
@@ -55,6 +63,9 @@ function SkeletonRow() {
 
 /* ─── Main Page ───────────────────────────────────────────── */
 export default function AdminUserManagementPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const currentUserRoleValue = currentUser ? ROLE_VALUES[currentUser.role?.toUpperCase()] || 1 : 1;
+
   /* --- Filter state --- */
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -258,6 +269,9 @@ export default function AdminUserManagementPage() {
                     Nombre
                   </th>
                   <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-stone-600">
+                    Teléfono
+                  </th>
+                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-stone-600">
                     Correo
                   </th>
                   <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-stone-600">
@@ -272,6 +286,9 @@ export default function AdminUserManagementPage() {
                   <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-stone-600">
                     Registro
                   </th>
+                  <th className="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wider text-stone-600">
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -283,7 +300,7 @@ export default function AdminUserManagementPage() {
                 {!isLoading && isError && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={8}
                       className="px-5 py-12 text-center text-sm text-red-500"
                     >
                       Ocurrió un error al cargar los usuarios. Intenta de
@@ -295,7 +312,7 @@ export default function AdminUserManagementPage() {
                 {!isLoading && !isError && filteredData.length === 0 && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={8}
                       className="px-5 py-12 text-center text-sm text-stone-400"
                     >
                       <div className="flex flex-col items-center gap-2">
@@ -315,7 +332,7 @@ export default function AdminUserManagementPage() {
                 {!isLoading &&
                   !isError &&
                   filteredData.map((user) => (
-                    <UserRow key={user.uuid} user={user} />
+                    <UserRow key={user.uuid} user={user} currentUserRoleValue={currentUserRoleValue} />
                   ))}
               </tbody>
             </table>
@@ -379,12 +396,59 @@ export default function AdminUserManagementPage() {
 }
 
 /* ─── Row component ──────────────────────────────────────── */
-function UserRow({ user }: { user: UsuarioListItem }) {
-  const rolBadge =
-    ROLE_BADGE[user.rol.nombre_rol] ?? ROLE_BADGE.USUARIO;
+function UserRow({ user, currentUserRoleValue }: { user: UsuarioListItem; currentUserRoleValue: number }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const rowRef = useRef<HTMLTableRowElement>(null);
+
+  const [editRol, setEditRol] = useState<number>(user.rol.id_rol);
+  const [editActivo, setEditActivo] = useState<boolean>(user.activo);
+  const [editCategorias, setEditCategorias] = useState<string>(user.categorias.map((c) => c.nombre).join(', '));
+
+  const { mutate: updateUsuario, isPending: isUpdating } = useUpdateUsuario();
+  const { mutate: toggleActivo, isPending: isToggling } = useToggleActivo();
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (isEditing && rowRef.current && !rowRef.current.contains(event.target as Node)) {
+        setIsEditing(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isEditing]);
+
+  const handleSave = () => {
+    const isRoleChanged = editRol !== user.rol.id_rol;
+    const currentCats = user.categorias.map(c => c.nombre.trim().toLowerCase()).sort().join(',');
+    const newCatsArray = editCategorias.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+    const isCatsChanged = newCatsArray.slice().sort().join(',') !== currentCats;
+    const isActivoChanged = editActivo !== user.activo;
+
+    if (isRoleChanged || isCatsChanged) {
+      updateUsuario({ 
+        uuid: user.uuid, 
+        payload: { 
+          ...(isRoleChanged && { id_rol: editRol }), 
+          ...(isCatsChanged && { categorias: newCatsArray }) 
+        } 
+      });
+    }
+
+    if (isActivoChanged) {
+      toggleActivo({ uuid: user.uuid, activo: editActivo });
+    }
+
+    setIsEditing(false);
+  };
+
+  const rolBadge = ROLE_BADGE[user.rol.nombre_rol?.toUpperCase()] ?? ROLE_BADGE.USUARIO;
+  const userRoleValue = ROLE_VALUES[user.rol.nombre_rol?.toUpperCase()] || 1;
+  const canEdit = currentUserRoleValue > userRoleValue;
+
+  const rowClasses = `transition-colors ${isEditing ? 'bg-emerald-50 ring-2 ring-emerald-500/20 z-10 relative' : 'hover:bg-emerald-50/40'}`;
 
   return (
-    <tr className="transition-colors hover:bg-emerald-50/40">
+    <tr ref={rowRef} className={rowClasses}>
       {/* Nombre */}
       <td className="whitespace-nowrap px-5 py-4">
         <div className="flex items-center gap-3">
@@ -396,11 +460,13 @@ function UserRow({ user }: { user: UsuarioListItem }) {
             <p className="font-medium text-stone-900">
               {user.nombre} {user.apellido}
             </p>
-            {user.telefono && (
-              <p className="text-xs text-stone-400">{user.telefono}</p>
-            )}
           </div>
         </div>
+      </td>
+
+      {/* Teléfono */}
+      <td className="whitespace-nowrap px-5 py-4 text-sm text-stone-600">
+        {user.telefono ? user.telefono : <span className="text-xs italic text-stone-300">—</span>}
       </td>
 
       {/* Correo */}
@@ -410,16 +476,35 @@ function UserRow({ user }: { user: UsuarioListItem }) {
 
       {/* Rol */}
       <td className="whitespace-nowrap px-5 py-4">
-        <span
-          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolBadge}`}
-        >
-          {user.rol.nombre_rol}
-        </span>
+        {isEditing ? (
+          <select
+            value={editRol}
+            onChange={(e) => setEditRol(Number(e.target.value))}
+            className="rounded border border-stone-300 px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+          >
+            {/* Show only roles less than current user role value */}
+            {ROLE_OPTIONS.filter(opt => opt.value !== undefined && opt.value < currentUserRoleValue).map(opt => (
+              <option key={opt.label} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        ) : (
+          <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolBadge}`}>
+            {user.rol.nombre_rol}
+          </span>
+        )}
       </td>
 
       {/* Especialidades */}
       <td className="px-5 py-4">
-        {user.categorias.length > 0 ? (
+        {isEditing ? (
+          <input
+            type="text"
+            value={editCategorias}
+            onChange={(e) => setEditCategorias(e.target.value)}
+            placeholder="ej. hardware, redes"
+            className="w-full min-w-[150px] rounded border border-stone-300 px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+          />
+        ) : user.categorias.length > 0 ? (
           <div className="flex flex-wrap gap-1">
             {user.categorias.map((cat) => (
               <span
@@ -437,7 +522,16 @@ function UserRow({ user }: { user: UsuarioListItem }) {
 
       {/* Estado */}
       <td className="whitespace-nowrap px-5 py-4">
-        {user.activo ? (
+        {isEditing ? (
+          <select
+            value={editActivo ? 'true' : 'false'}
+            onChange={(e) => setEditActivo(e.target.value === 'true')}
+            className="rounded border border-stone-300 px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+          >
+            <option value="true">Activo</option>
+            <option value="false">Inactivo</option>
+          </select>
+        ) : user.activo ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800 border border-green-200">
             <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
             Activo
@@ -453,6 +547,54 @@ function UserRow({ user }: { user: UsuarioListItem }) {
       {/* Fecha de registro */}
       <td className="whitespace-nowrap px-5 py-4 text-xs text-stone-500">
         {formatDate(user.fecha_registro)}
+      </td>
+
+      {/* Acciones */}
+      <td className="whitespace-nowrap px-5 py-4 text-center text-sm">
+        {isEditing ? (
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="rounded p-1.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-700 disabled:opacity-50"
+              disabled={isUpdating || isToggling}
+              title="Cancelar"
+            >
+              <Icon name="x" className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="rounded bg-emerald-600 p-1.5 text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+              disabled={isUpdating || isToggling}
+              title="Guardar"
+            >
+              {(isUpdating || isToggling) ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              ) : (
+                <Icon name="check" className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        ) : (
+          canEdit && (
+            <div className="flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditRol(user.rol.id_rol);
+                  setEditActivo(user.activo);
+                  setEditCategorias(user.categorias.map((c) => c.nombre).join(', '));
+                  setIsEditing(true);
+                }}
+                className="rounded p-1.5 text-stone-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
+                title="Editar"
+              >
+                <Icon name="edit" className="h-4 w-4" />
+              </button>
+            </div>
+          )
+        )}
       </td>
     </tr>
   );

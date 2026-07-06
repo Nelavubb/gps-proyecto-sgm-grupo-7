@@ -14,4 +14,24 @@ export const usuarioService = {
     const { data } = await api.get<UsuarioListResponse>('/usuarios', { params });
     return data;
   },
+
+  async updateUsuario(uuid: string, payload: { id_rol?: number; categorias?: string[] }) {
+    const { data } = await api.patch(`/usuarios/${uuid}`, payload);
+    return data;
+  },
+
+  async toggleActivo(uuid: string, activo: boolean) {
+    const { data } = await api.patch(`/usuarios/${uuid}/activo`, { activo });
+    return data;
+  },
+
+  updateMe: async (payload: { nombre?: string; apellido?: string; telefono?: string | null; email?: string }) => {
+    const { data } = await api.patch('/usuarios/me', payload);
+    return data;
+  },
+
+  verifyEmailChange: async (codigo: string) => {
+    const { data } = await api.post('/usuarios/me/verify-email', { codigo });
+    return data;
+  },
 };
