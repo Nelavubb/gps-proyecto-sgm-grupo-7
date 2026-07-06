@@ -16,7 +16,6 @@ import { CategoriasModule } from './categorias/categorias.module';
     TicketsModule,
     UsuariosModule,
     CategoriasModule,
-
   ],
 })
-export class AppModule { }
+export class AppModule {}

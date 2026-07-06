@@ -34,7 +34,7 @@ interface RequestConUsuario extends Request {
 @Controller('tickets')
 @UseGuards(JwtAuthGuard)
 export class TicketsController {
-  constructor(private readonly ticketsService: TicketsService) { }
+  constructor(private readonly ticketsService: TicketsService) {}
 
   // Endpoint para crear un nuevo ticket. El frontend enviará una solicitud POST a /api/tickets
   @Post()
@@ -139,5 +139,4 @@ export class TicketsController {
     const idUsuarioAdmin = req.user.userId;
     return await this.ticketsService.assignTecnico(uuid, dto, idUsuarioAdmin);
   }
-
 }

@@ -18,7 +18,7 @@ export class TicketsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly uuidResolver: UuidResolverHelper,
-  ) { }
+  ) {}
 
   // Método para crear un nuevo ticket
   async createTicket(userId: number, dto: CreateTicketDto) {
@@ -37,7 +37,9 @@ export class TicketsService {
     });
 
     if (categoriasExistentes.length !== dto.ids_categorias.length) {
-      throw new NotFoundException('Una o más categorías seleccionadas no son válidas');
+      throw new NotFoundException(
+        'Una o más categorías seleccionadas no son válidas',
+      );
     }
 
     const fechaVencimiento = new Date();
@@ -80,7 +82,6 @@ export class TicketsService {
       return nuevoTicket;
     });
   }
-
 
   // Método adicional para listar tickets (útil para pruebas)
   async findAll() {
@@ -294,7 +295,6 @@ export class TicketsService {
     });
   }
 
-
   async findPrioridades() {
     return this.prisma.db.prioridadTicket.findMany({
       orderBy: { id_prioridad: 'asc' },
@@ -396,7 +396,11 @@ export class TicketsService {
     });
   }
 
-  async updateTicketStatus(uuid: string, dto: UpdateTicketStatusDto, userId: number) {
+  async updateTicketStatus(
+    uuid: string,
+    dto: UpdateTicketStatusDto,
+    userId: number,
+  ) {
     // A. Traducir UUID a ID interno
     const idTicket = await this.uuidResolver.resolveTicket(uuid);
     // B. Obtener el ticket con su estado actual y técnicos que aceptaron la asignación
