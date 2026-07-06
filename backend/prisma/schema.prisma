@@ -94,13 +94,17 @@ model Usuario {
   id_rol              Int
   rol                 Rol      @relation(fields: [id_rol], references: [id_rol])
 
-  nombre              String   @db.VarChar(80)
-  apellido            String   @db.VarChar(80)
-  email               String   @unique @db.VarChar(150)
-  password_hash       String   @db.VarChar(255)
-  telefono            String?  @db.VarChar(20)
-  activo              Boolean  @default(true)
-  fecha_registro      DateTime @default(now())
+  nombre            String   @db.VarChar(80)
+  apellido          String   @db.VarChar(80)
+  email             String   @unique @db.VarChar(150)
+  password_hash     String   @db.VarChar(255)
+  telefono          String?  @db.VarChar(20)
+  activo            Boolean  @default(true)
+  email_verificado  Boolean  @default(false)
+  email_pendiente   String?  @db.VarChar(150)
+  codigo_verificacion String? @db.VarChar(6)
+  codigo_verificacion_expira DateTime?
+  fecha_registro    DateTime @default(now())
   fecha_actualizacion DateTime @updatedAt
 
   // ── Relaciones inversas (virtuales, no son columnas en BD) ──
