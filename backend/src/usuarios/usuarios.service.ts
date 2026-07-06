@@ -35,6 +35,8 @@ export class UsuariosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly uuidResolver: UuidResolverHelper,
+    private readonly jwtService: JwtService,
+    private readonly mailService: MailService,
   ) {}
 
   private generateVerificationCode(): string {
