@@ -408,12 +408,6 @@ function UserRow({ user, currentUserRoleValue }: { user: UsuarioListItem; curren
   const { mutate: toggleActivo, isPending: isToggling } = useToggleActivo();
 
   useEffect(() => {
-    setEditRol(user.rol.id_rol);
-    setEditActivo(user.activo);
-    setEditCategorias(user.categorias.map((c) => c.nombre).join(', '));
-  }, [user, isEditing]);
-
-  useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (isEditing && rowRef.current && !rowRef.current.contains(event.target as Node)) {
         setIsEditing(false);
@@ -587,7 +581,12 @@ function UserRow({ user, currentUserRoleValue }: { user: UsuarioListItem; curren
             <div className="flex items-center justify-center">
               <button
                 type="button"
-                onClick={() => setIsEditing(true)}
+                onClick={() => {
+                  setEditRol(user.rol.id_rol);
+                  setEditActivo(user.activo);
+                  setEditCategorias(user.categorias.map((c) => c.nombre).join(', '));
+                  setIsEditing(true);
+                }}
                 className="rounded p-1.5 text-stone-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
                 title="Editar"
               >

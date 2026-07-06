@@ -10,7 +10,8 @@ import { UsuariosService } from './usuarios.service';
     UuidResolverModule,
     MailModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'cambiar_por_un_string_seguro_en_produccion',
+      secret:
+        process.env.JWT_SECRET || 'cambiar_por_un_string_seguro_en_produccion',
       signOptions: {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any,

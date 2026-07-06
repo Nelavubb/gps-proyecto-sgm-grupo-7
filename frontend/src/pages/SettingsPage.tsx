@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { useUpdateMe, useVerifyEmailChange } from '../hooks/useUsuarios';
 import Icon from '../components/Icon';
@@ -23,17 +23,6 @@ export default function SettingsPage() {
   const { mutateAsync: updateMe, isPending: isUpdating } = useUpdateMe();
   const { mutateAsync: verifyEmail, isPending: isVerifying } = useVerifyEmailChange();
 
-  useEffect(() => {
-    if (user && !isEditing) {
-      setFormData({
-        nombre: user.nombre,
-        apellido: user.apellido,
-        email: user.email,
-        telefono: user.telefono || '',
-      });
-    }
-  }, [user, isEditing]);
-
   if (!user) {
     return null;
   }
@@ -51,7 +40,7 @@ export default function SettingsPage() {
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      const payload: any = {};
+      const payload: Record<string, string | null> = {};
       if (formData.nombre !== user.nombre) payload.nombre = formData.nombre;
       if (formData.apellido !== user.apellido) payload.apellido = formData.apellido;
       if (formData.telefono !== (user.telefono || '')) payload.telefono = formData.telefono || null;
@@ -71,8 +60,12 @@ export default function SettingsPage() {
         setSuccessMsg('Perfil actualizado exitosamente.');
         setUser({ ...user, ...response.user });
       }
-    } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'Error al actualizar el perfil.');
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error && 'response' in err
+          ? (err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Error al actualizar el perfil.'
+          : 'Error al actualizar el perfil.';
+      setErrorMsg(errorMessage);
     }
   };
 
@@ -87,9 +80,23 @@ export default function SettingsPage() {
       setIsEditing(false);
       setPin('');
       setSuccessMsg('Correo verificado y perfil actualizado exitosamente.');
-    } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'Código incorrecto o expirado.');
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error && 'response' in err
+          ? (err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Código incorrecto o expirado.'
+          : 'Código incorrecto o expirado.';
+      setErrorMsg(errorMessage);
     }
+  };
+
+  const startEdit = () => {
+    setFormData({
+      nombre: user.nombre,
+      apellido: user.apellido,
+      email: user.email,
+      telefono: user.telefono || '',
+    });
+    setIsEditing(true);
   };
 
   const cancelEdit = () => {
@@ -109,7 +116,7 @@ export default function SettingsPage() {
         </div>
         {!isEditing && (
           <button
-            onClick={() => setIsEditing(true)}
+            onClick={startEdit}
             className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
           >
             <Icon name="edit" className="h-4 w-4" />
