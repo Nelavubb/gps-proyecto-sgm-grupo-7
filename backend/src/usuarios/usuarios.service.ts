@@ -407,7 +407,14 @@ export class UsuariosService {
 
     const { email, nombre, apellido, telefono } = updateMeDto;
 
-    const dataToUpdate: any = {};
+    const dataToUpdate: {
+      nombre?: string;
+      apellido?: string;
+      telefono?: string | null;
+      email_pendiente?: string | null;
+      codigo_verificacion?: string | null;
+      codigo_verificacion_expira?: Date | null;
+    } = {};
     if (nombre !== undefined) dataToUpdate.nombre = nombre;
     if (apellido !== undefined) dataToUpdate.apellido = apellido;
     if (telefono !== undefined) dataToUpdate.telefono = telefono;
@@ -466,7 +473,9 @@ export class UsuariosService {
     }
 
     if (!user.email_pendiente) {
-      throw new BadRequestException('No hay ningún cambio de correo pendiente.');
+      throw new BadRequestException(
+        'No hay ningún cambio de correo pendiente.',
+      );
     }
 
     if (!user.codigo_verificacion || !user.codigo_verificacion_expira) {
@@ -474,7 +483,9 @@ export class UsuariosService {
     }
 
     if (new Date() > user.codigo_verificacion_expira) {
-      throw new BadRequestException('El código de verificación ha expirado. Solicita un nuevo código.');
+      throw new BadRequestException(
+        'El código de verificación ha expirado. Solicita un nuevo código.',
+      );
     }
 
     if (user.codigo_verificacion !== verifyDto.codigo) {
