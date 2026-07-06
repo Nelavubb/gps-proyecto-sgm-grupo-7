@@ -22,7 +22,7 @@ export interface Usuario {
 }
 
 // Alias to avoid breaking HEAD
-export interface UsuarioListItem extends Usuario {}
+export type UsuarioListItem = Usuario;
 
 export interface PaginatedUsuarios {
   data: Usuario[];

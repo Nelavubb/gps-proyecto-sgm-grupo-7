@@ -5,6 +5,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import DashboardPage from './pages/DashboardPage';
 import AdminUserManagementPage from './pages/AdminUserManagementPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import SettingsPage from './pages/SettingsPage';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
@@ -32,7 +33,7 @@ export default function App() {
             <Route path="/reports" element={<PlaceholderPage title="Reportes" />} />
             <Route
               path="/settings"
-              element={<PlaceholderPage title="Configuración" />}
+              element={<SettingsPage />}
             />
           </Route>
         </Route>
