@@ -23,7 +23,8 @@ export type IconName =
   | 'chevron-left'
   | 'chevron-right'
   | 'x'
-  | 'check';
+  | 'check'
+  | 'edit';
 
 interface IconProps {
   name: IconName;
@@ -64,6 +65,7 @@ const paths: Record<IconName, string> = {
   menu: 'M3 6h18M3 12h18M3 18h18',
   close: 'M18 6L6 18M6 6l12 12',
   bell: 'M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0',
+  edit: 'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
 };
 
 export default function Icon({ name, className = 'w-5 h-5' }: IconProps) {

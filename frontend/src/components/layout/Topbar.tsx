@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import Icon from '../Icon';
 
 interface TopbarProps {
@@ -28,12 +29,13 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
         >
           <Icon name="bell" className="h-5 w-5" />
         </button>
-        <button
+        <Link
+          to="/settings"
           className="rounded p-2 transition-colors hover:bg-stone-100"
           aria-label="Cuenta"
         >
           <Icon name="user" className="h-5 w-5" />
-        </button>
+        </Link>
       </div>
     </header>
   );
