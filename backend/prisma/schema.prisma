@@ -2,7 +2,7 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../node_modules/.prisma/client"
+  //output   = "../node_modules/.prisma/client"
 }
 
 datasource db {
@@ -107,9 +107,10 @@ model Usuario {
   fecha_registro    DateTime @default(now())
   fecha_actualizacion DateTime @updatedAt
 
-  // ── Relaciones inversas ──
+  // ── Relaciones inversas (virtuales, no son columnas en BD) ──
   tickets_creados         Ticket[]            @relation("Creador")
   asignaciones_recibidas  AsignacionTicket[]
+
   evidencias_subidas      Evidencia[]
   acciones_historial      HistorialTicket[]
   comentarios             ComentarioTicket[]
@@ -134,6 +135,7 @@ model Ticket {
 
   id_creador          Int
   creador             Usuario  @relation("Creador", fields: [id_creador], references: [id_usuario])
+
 
   titulo              String   @db.VarChar(200)
   descripcion         String
