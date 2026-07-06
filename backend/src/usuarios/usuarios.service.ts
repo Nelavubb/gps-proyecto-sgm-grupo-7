@@ -31,7 +31,7 @@ export class UsuariosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly uuidResolver: UuidResolverHelper,
-  ) { }
+  ) {}
 
   // ── CREATE ─────────────────────────────────────────────────
   async create(
