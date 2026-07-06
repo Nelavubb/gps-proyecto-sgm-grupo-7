@@ -1,38 +1,41 @@
-import { useNavigate } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '../store/authStore';
-import { authService } from '../services/authService';
+import StatCard from '../components/StatCard';
+import { useUsuariosCount } from '../hooks/useUsuariosCount';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
-  const clearAuth = useAuthStore((s) => s.clearAuth);
-  const navigate = useNavigate();
-
-  const logoutMutation = useMutation({
-    mutationFn: () => authService.logout(),
-    onSettled: () => {
-      clearAuth();
-      navigate('/login', { replace: true });
-    },
-  });
+  const canSeeUsuarios = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
+  const usuariosCount = useUsuariosCount(canSeeUsuarios);
 
   return (
-    <div className="min-h-screen bg-stone-100 p-8">
-      <div className="mx-auto max-w-2xl rounded-md border border-stone-200 bg-white p-8 shadow-sm">
+    <div className="space-y-6">
+      <div>
         <h1 className="text-2xl font-bold text-stone-900">
           Bienvenido, {user?.nombre} {user?.apellido}
         </h1>
-        <p className="mt-2 text-sm text-stone-500">
-          Esta es la pantalla temporal post-login. Las vistas por rol se
-          implementarán en próximas iteraciones.
+        <p className="mt-1 text-sm text-stone-500">
+          Métricas del sistema y operaciones activas.
         </p>
-        <button
-          onClick={() => logoutMutation.mutate()}
-          disabled={logoutMutation.isPending}
-          className="mt-6 rounded bg-emerald-700 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-white hover:bg-emerald-800 disabled:opacity-60"
-        >
-          {logoutMutation.isPending ? 'Cerrando...' : 'Cerrar sesión'}
-        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {canSeeUsuarios && (
+          <StatCard
+            label="Usuarios registrados"
+            value={usuariosCount.data ?? 0}
+            icon="users"
+            loading={usuariosCount.isLoading}
+            error={usuariosCount.isError}
+          />
+        )}
+
+        <StatCard
+          label="Tickets activos"
+          value="—"
+          icon="ticket"
+          disabled
+          hint="Disponible al integrar la API de tickets"
+        />
       </div>
     </div>
   );

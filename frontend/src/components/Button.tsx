@@ -2,11 +2,13 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
+  loadingLabel?: string;
   children: ReactNode;
 }
 
 export default function Button({
   loading = false,
+  loadingLabel = 'Procesando...',
   children,
   disabled,
   className = '',
@@ -41,7 +43,7 @@ export default function Button({
               strokeLinecap="round"
             />
           </svg>
-          Ingresando...
+            {loadingLabel}
         </span>
       ) : (
         children

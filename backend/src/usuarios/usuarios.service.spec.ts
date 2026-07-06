@@ -23,7 +23,7 @@ const mockPrisma: {
     };
     rol: { findUnique: jest.Mock };
     categoria: { upsert: jest.Mock };
-    categoriaUsuario: { deleteMany: jest.Mock; createMany: jest.Mock };
+    categoriasUsuario: { deleteMany: jest.Mock; createMany: jest.Mock };
   };
 } = {
   db: {
@@ -36,7 +36,7 @@ const mockPrisma: {
     },
     rol: { findUnique: jest.fn() },
     categoria: { upsert: jest.fn() },
-    categoriaUsuario: {
+    categoriasUsuario: {
       deleteMany: jest.fn(),
       createMany: jest.fn(),
     },
@@ -112,7 +112,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [
+        categorias_usuario: [
           {
             categoria: {
               id_categoria: 1,
@@ -205,7 +205,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       const result = await service.create(superadminCaller, {
@@ -238,7 +238,7 @@ describe('UsuariosService', () => {
           fecha_registro: new Date(),
           fecha_actualizacion: new Date(),
           rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-          categorias: [],
+          categorias_usuario: [],
         },
       ]);
 
@@ -306,7 +306,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 2, nombre_rol: 'ADMIN' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       const result = await service.findOne('uuid-7');
@@ -343,7 +343,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       const result = await service.update(adminCaller, 'uuid-10', {
@@ -398,7 +398,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 1, nombre_rol: 'SUPERADMIN' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       const result = await service.update(superadminCaller, 'uuid-10', {
@@ -448,7 +448,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       await service.update(superadminCaller, 'uuid-10', {
@@ -471,10 +471,10 @@ describe('UsuariosService', () => {
       mockPrisma.db.categoria.upsert
         .mockResolvedValueOnce({ id_categoria: 20 })
         .mockResolvedValueOnce({ id_categoria: 21 });
-      mockPrisma.db.categoriaUsuario.deleteMany.mockResolvedValue({
+      mockPrisma.db.categoriasUsuario.deleteMany.mockResolvedValue({
         count: 3,
       });
-      mockPrisma.db.categoriaUsuario.createMany.mockResolvedValue({
+      mockPrisma.db.categoriasUsuario.createMany.mockResolvedValue({
         count: 2,
       });
       mockPrisma.db.usuario.update.mockResolvedValue({
@@ -487,23 +487,23 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       await service.update(superadminCaller, 'uuid-10', {
         categorias: ['nueva1', 'nueva2'],
       });
 
-      expect(mockPrisma.db.categoriaUsuario.deleteMany).toHaveBeenCalledWith(
+      expect(mockPrisma.db.categoriasUsuario.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id_usuario: 10 } }),
       );
-      expect(mockPrisma.db.categoriaUsuario.createMany).toHaveBeenCalled();
+      expect(mockPrisma.db.categoriasUsuario.createMany).toHaveBeenCalled();
     });
 
     it('categorías vacío → deja al usuario sin categorías', async () => {
       mockUuidResolver.resolveUsuario.mockResolvedValue(10);
       mockPrisma.db.usuario.findUnique.mockResolvedValue(baseTarget);
-      mockPrisma.db.categoriaUsuario.deleteMany.mockResolvedValue({
+      mockPrisma.db.categoriasUsuario.deleteMany.mockResolvedValue({
         count: 2,
       });
       mockPrisma.db.usuario.update.mockResolvedValue({
@@ -516,15 +516,15 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       await service.update(superadminCaller, 'uuid-10', {
         categorias: [],
       });
 
-      expect(mockPrisma.db.categoriaUsuario.deleteMany).toHaveBeenCalled();
-      expect(mockPrisma.db.categoriaUsuario.createMany).not.toHaveBeenCalled();
+      expect(mockPrisma.db.categoriasUsuario.deleteMany).toHaveBeenCalled();
+      expect(mockPrisma.db.categoriasUsuario.createMany).not.toHaveBeenCalled();
     });
   });
 
@@ -566,7 +566,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       const result = await service.toggleActivo(adminCaller, 'uuid-10', false);
@@ -614,7 +614,7 @@ describe('UsuariosService', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       await service.create(superadminCaller, {

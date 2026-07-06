@@ -24,7 +24,7 @@ const mockPrisma: {
       create: jest.Mock;
       upsert: jest.Mock;
     };
-    categoriaUsuario: {
+    categoriasUsuario: {
       deleteMany: jest.Mock;
       createMany: jest.Mock;
     };
@@ -44,24 +44,18 @@ const mockPrisma: {
       create: jest.fn(),
       upsert: jest.fn(),
     },
-    categoriaUsuario: {
+    categoriasUsuario: {
       deleteMany: jest.fn(),
       createMany: jest.fn(),
     },
   },
 };
 
-const mockJwt: {
-  sign: jest.Mock;
-  verify: jest.Mock;
-} = {
-  sign: jest.fn().mockReturnValue('jwt-mock-token'),
-  verify: jest.fn(),
-};
+const jwt = new JwtService();
 
-const adminToken = 'jwt-admin';
-const superadminToken = 'jwt-superadmin';
-const tecnicoToken = 'jwt-tecnico';
+let adminToken: string;
+
+let tecnicoToken: string;
 
 describe('CRUD Usuarios (e2e)', () => {
   let app: INestApplication;
@@ -69,13 +63,21 @@ describe('CRUD Usuarios (e2e)', () => {
   beforeAll(async () => {
     process.env.JWT_SECRET = 'test-secret';
 
+    adminToken = jwt.sign(
+      { sub: 1, email: 'admin@sgm.corp', rol: 2, rol_nombre: 'ADMIN' },
+      { secret: 'test-secret' },
+    );
+
+    tecnicoToken = jwt.sign(
+      { sub: 5, email: 'tecnico@sgm.corp', rol: 3, rol_nombre: 'TECNICO' },
+      { secret: 'test-secret' },
+    );
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(PrismaService)
       .useValue(mockPrisma)
-      .overrideProvider(JwtService)
-      .useValue(mockJwt)
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -89,29 +91,6 @@ describe('CRUD Usuarios (e2e)', () => {
       }),
     );
     await app.init();
-
-    mockJwt.verify.mockImplementation((token: string) => {
-      if (token === adminToken) {
-        return { sub: 1, email: 'admin@sgm.corp', rol: 2, rol_nombre: 'ADMIN' };
-      }
-      if (token === superadminToken) {
-        return {
-          sub: 99,
-          email: 'super@sgm.corp',
-          rol: 1,
-          rol_nombre: 'SUPERADMIN',
-        };
-      }
-      if (token === tecnicoToken) {
-        return {
-          sub: 5,
-          email: 'tecnico@sgm.corp',
-          rol: 3,
-          rol_nombre: 'TECNICO',
-        };
-      }
-      throw new Error('invalid token');
-    });
   });
 
   afterAll(async () => {
@@ -119,8 +98,7 @@ describe('CRUD Usuarios (e2e)', () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    mockJwt.sign.mockReturnValue('jwt-mock-token');
+    jest.resetAllMocks();
   });
 
   describe('POST /api/usuarios', () => {
@@ -166,7 +144,7 @@ describe('CRUD Usuarios (e2e)', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [{ categoria: { nombre_categoria: 'eléctrica' } }],
       });
 
       const res = await request(app.getHttpServer())
@@ -181,6 +159,11 @@ describe('CRUD Usuarios (e2e)', () => {
     });
 
     it('con token ADMIN + rol SUPERADMIN → 403', async () => {
+      mockPrisma.db.rol.findUnique.mockResolvedValue({
+        id_rol: 1,
+        nombre_rol: 'SUPERADMIN',
+      });
+
       await request(app.getHttpServer())
         .post('/api/usuarios')
         .set('Cookie', `token=${adminToken}`)
@@ -223,7 +206,7 @@ describe('CRUD Usuarios (e2e)', () => {
           fecha_registro: new Date(),
           fecha_actualizacion: new Date(),
           rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-          categorias: [],
+          categorias_usuario: [],
         },
       ]);
 
@@ -260,22 +243,20 @@ describe('CRUD Usuarios (e2e)', () => {
 
   describe('PATCH /api/usuarios/:uuid', () => {
     it('ADMIN edita a TECNICO + cambia categorías → 200', async () => {
-      mockPrisma.db.usuario.findUnique
-        .mockResolvedValueOnce({
-          id_usuario: 10,
-          uuid_usuario: 'uuid-10',
-          email: 'tecnico@sgm.corp',
-          id_rol: 3,
-          rol: { nombre_rol: 'TECNICO' },
-        })
-        .mockResolvedValueOnce(null);
+      mockPrisma.db.usuario.findUnique.mockResolvedValue({
+        id_usuario: 10,
+        uuid_usuario: 'uuid-10',
+        email: 'tecnico@sgm.corp',
+        id_rol: 3,
+        rol: { nombre_rol: 'TECNICO' },
+      });
       mockPrisma.db.categoria.upsert.mockResolvedValue({
         id_categoria: 20,
       });
-      mockPrisma.db.categoriaUsuario.deleteMany.mockResolvedValue({
+      mockPrisma.db.categoriasUsuario.deleteMany.mockResolvedValue({
         count: 1,
       });
-      mockPrisma.db.categoriaUsuario.createMany.mockResolvedValue({
+      mockPrisma.db.categoriasUsuario.createMany.mockResolvedValue({
         count: 1,
       });
       mockPrisma.db.usuario.update.mockResolvedValue({
@@ -288,7 +269,7 @@ describe('CRUD Usuarios (e2e)', () => {
         fecha_registro: new Date(),
         fecha_actualizacion: new Date(),
         rol: { id_rol: 3, nombre_rol: 'TECNICO' },
-        categorias: [],
+        categorias_usuario: [],
       });
 
       const res = await request(app.getHttpServer())
