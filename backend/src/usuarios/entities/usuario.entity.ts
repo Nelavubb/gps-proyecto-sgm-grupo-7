@@ -11,5 +11,5 @@ export interface UsuarioResponse {
     id_rol: number;
     nombre_rol: string;
   };
-  categorias: { nombre: string }[];
+  categorias: { id: number; nombre: string }[];
 }

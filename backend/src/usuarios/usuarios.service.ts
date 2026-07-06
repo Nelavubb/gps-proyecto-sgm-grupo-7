@@ -388,7 +388,7 @@ export class UsuariosService {
         nombre_rol: user.rol.nombre_rol,
       },
       categorias: user.categorias_usuario.map((uc) => ({
-        uuid: String(uc.categoria.id_categoria),
+        id: uc.categoria.id_categoria,
         nombre: uc.categoria.nombre_categoria,
       })),
     };

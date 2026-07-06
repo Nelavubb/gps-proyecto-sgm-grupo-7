@@ -45,11 +45,11 @@ export class RegisterUserDto {
 
   @IsString({ message: 'La contrasena debe ser una cadena de texto.' })
   @IsNotEmpty({ message: 'La contrasena es obligatoria.' })
-  @MinLength(6, {
-    message: 'La contrasena debe tener entre 6 y 64 caracteres.',
+  @MinLength(8, {
+    message: 'La contrasena debe tener entre 8 y 64 caracteres.',
   })
   @MaxLength(64, {
-    message: 'La contrasena debe tener entre 6 y 64 caracteres.',
+    message: 'La contrasena debe tener entre 8 y 64 caracteres.',
   })
   @Matches(/^\S+$/, {
     message: 'La contrasena no puede contener espacios.',

@@ -16,6 +16,7 @@ frontend/.env
 logs/
 dist/
 backend/generated/
+cookies.txt
 
 # Herramientas locales / config de editor de IA (no rastrear)
 .claude/
