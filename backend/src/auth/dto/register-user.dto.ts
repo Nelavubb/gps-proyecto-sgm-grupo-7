@@ -1,7 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
-  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -10,19 +9,13 @@ import {
   MinLength,
 } from 'class-validator';
 
-export const ALLOWED_ROLES = [
-  'SUPERADMIN',
-  'ADMIN',
-  'TECNICO',
-  'USUARIO',
-] as const;
-
-export type AllowedRole = (typeof ALLOWED_ROLES)[number];
-
 export class RegisterUserDto {
   @IsString({ message: 'El nombre debe ser una cadena de texto.' })
   @IsNotEmpty({ message: 'El nombre es obligatorio.' })
   @MaxLength(80, { message: 'El nombre no puede superar los 80 caracteres.' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   nombre!: string;
 
   @IsString({ message: 'El apellido debe ser una cadena de texto.' })
@@ -30,6 +23,9 @@ export class RegisterUserDto {
   @MaxLength(80, {
     message: 'El apellido no puede superar los 80 caracteres.',
   })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   apellido!: string;
 
   @IsString({ message: 'El email debe ser una cadena de texto.' })
@@ -74,16 +70,9 @@ export class RegisterUserDto {
   password!: string;
 
   @IsOptional()
-  @IsString({ message: 'El rol debe ser una cadena de texto.' })
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim().toUpperCase() : value,
-  )
-  @Matches(/^[A-Z_]+$/, {
-    message: 'El rol debe estar en mayusculas.',
+  @IsString({ message: 'El telefono debe ser una cadena de texto.' })
+  @MaxLength(20, {
+    message: 'El telefono no puede superar los 20 caracteres.',
   })
-  @IsIn(ALLOWED_ROLES, {
-    message:
-      'Rol no valido. Valores permitidos: SUPERADMIN, ADMIN, TECNICO, USUARIO.',
-  })
-  role?: AllowedRole;
+  telefono?: string;
 }

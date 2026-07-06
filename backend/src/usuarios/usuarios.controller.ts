@@ -18,6 +18,8 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { ToggleActivoDto } from './dto/toggle-activo.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
+import { UpdateMeDto } from './dto/update-me.dto';
+import { VerifyEmailChangeDto } from './dto/verify-email-change.dto';
 import {
   type AuthenticatedUser,
   type FindAllFilters,
@@ -37,6 +39,24 @@ export class UsuariosController {
       this.toAuthenticatedUser(req),
       createUsuarioDto,
     );
+  }
+
+  @Patch('me')
+  @Roles() // Sobrescribe el guardia de roles para permitir a cualquiera
+  updateMe(@Req() req: Request, @Body() updateMeDto: UpdateMeDto) {
+    const user = this.toAuthenticatedUser(req);
+    return this.usuariosService.updateMe(user.userId, updateMeDto);
+  }
+
+  @Post('me/verify-email')
+  @Roles() // Sobrescribe el guardia de roles para permitir a cualquiera
+  @HttpCode(HttpStatus.OK)
+  verifyEmailChange(
+    @Req() req: Request,
+    @Body() verifyDto: VerifyEmailChangeDto,
+  ) {
+    const user = this.toAuthenticatedUser(req);
+    return this.usuariosService.verifyEmailChange(user.userId, verifyDto);
   }
 
   @Get()

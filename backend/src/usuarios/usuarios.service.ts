@@ -6,8 +6,12 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
+import { JwtService } from '@nestjs/jwt';
+import { MailService } from '../mail/mail.service';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
+import { UpdateMeDto } from './dto/update-me.dto';
+import { VerifyEmailChangeDto } from './dto/verify-email-change.dto';
 import type { UsuarioResponse } from './entities/usuario.entity';
 import { UuidResolverHelper } from '../common/helpers/uuid-resolver.helper';
 
@@ -32,6 +36,10 @@ export class UsuariosService {
     private readonly prisma: PrismaService,
     private readonly uuidResolver: UuidResolverHelper,
   ) { }
+
+  private generateVerificationCode(): string {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+  }
 
   // ── CREATE ─────────────────────────────────────────────────
   async create(
@@ -381,6 +389,141 @@ export class UsuariosService {
         id: uc.categoria.id_categoria,
         nombre: uc.categoria.nombre_categoria,
       })),
+    };
+  }
+
+  // --- Endpoints for current user (me) ---
+
+  async updateMe(userId: number, updateMeDto: UpdateMeDto) {
+    const user = await this.prisma.db.usuario.findUnique({
+      where: { id_usuario: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    const { email, nombre, apellido, telefono } = updateMeDto;
+
+    const dataToUpdate: {
+      nombre?: string;
+      apellido?: string;
+      telefono?: string | null;
+      email_pendiente?: string | null;
+      codigo_verificacion?: string | null;
+      codigo_verificacion_expira?: Date | null;
+    } = {};
+    if (nombre !== undefined) dataToUpdate.nombre = nombre;
+    if (apellido !== undefined) dataToUpdate.apellido = apellido;
+    if (telefono !== undefined) dataToUpdate.telefono = telefono;
+
+    let requiresVerification = false;
+
+    if (email && email !== user.email) {
+      // Check if email is already taken by another user
+      const existingEmail = await this.prisma.db.usuario.findUnique({
+        where: { email },
+      });
+      if (existingEmail) {
+        throw new BadRequestException('El correo ya está en uso');
+      }
+
+      const codigo = this.generateVerificationCode();
+      const expiracion = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+
+      dataToUpdate.email_pendiente = email;
+      dataToUpdate.codigo_verificacion = codigo;
+      dataToUpdate.codigo_verificacion_expira = expiracion;
+
+      // Send email
+      await this.mailService.sendVerificationCode(email, user.nombre, codigo);
+      requiresVerification = true;
+    }
+
+    const updatedUser = await this.prisma.db.usuario.update({
+      where: { id_usuario: userId },
+      data: dataToUpdate,
+    });
+
+    return {
+      message: requiresVerification
+        ? 'Se ha enviado un código de verificación a tu nuevo correo. Introdúcelo para confirmar el cambio.'
+        : 'Perfil actualizado exitosamente',
+      requiresVerification,
+      user: {
+        nombre: updatedUser.nombre,
+        apellido: updatedUser.apellido,
+        telefono: updatedUser.telefono,
+      },
+    };
+  }
+
+  async verifyEmailChange(userId: number, verifyDto: VerifyEmailChangeDto) {
+    const user = await this.prisma.db.usuario.findUnique({
+      where: { id_usuario: userId },
+      include: {
+        rol: { select: { nombre_rol: true } },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    if (!user.email_pendiente) {
+      throw new BadRequestException(
+        'No hay ningún cambio de correo pendiente.',
+      );
+    }
+
+    if (!user.codigo_verificacion || !user.codigo_verificacion_expira) {
+      throw new BadRequestException('No hay un código de verificación activo.');
+    }
+
+    if (new Date() > user.codigo_verificacion_expira) {
+      throw new BadRequestException(
+        'El código de verificación ha expirado. Solicita un nuevo código.',
+      );
+    }
+
+    if (user.codigo_verificacion !== verifyDto.codigo) {
+      throw new BadRequestException('El código de verificación es incorrecto.');
+    }
+
+    // Verify success: update email
+    const updatedUser = await this.prisma.db.usuario.update({
+      where: { id_usuario: userId },
+      data: {
+        email: user.email_pendiente,
+        email_pendiente: null,
+        codigo_verificacion: null,
+        codigo_verificacion_expira: null,
+      },
+      include: {
+        rol: { select: { nombre_rol: true } },
+      },
+    });
+
+    const payload = {
+      sub: updatedUser.id_usuario,
+      email: updatedUser.email,
+      rol: updatedUser.id_rol,
+      rol_nombre: updatedUser.rol.nombre_rol,
+    };
+
+    return {
+      message: 'Correo actualizado y verificado exitosamente.',
+      access_token: this.jwtService.sign(payload),
+      user: {
+        id: updatedUser.id_usuario,
+        nombre: updatedUser.nombre,
+        apellido: updatedUser.apellido,
+        email: updatedUser.email,
+        telefono: updatedUser.telefono,
+        activo: updatedUser.activo,
+        fecha_registro: updatedUser.fecha_registro,
+        role: updatedUser.rol.nombre_rol,
+      },
     };
   }
 }
