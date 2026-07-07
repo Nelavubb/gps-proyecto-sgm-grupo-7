@@ -1,5 +1,5 @@
 export interface UsuarioCategoria {
-  uuid: string;
+  id: number;
   nombre: string;
 }
 

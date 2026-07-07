@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useUsuarios, useUpdateUsuario, useToggleActivo } from '../hooks/useUsuarios';
+import { useCategorias } from '../hooks/useCategorias';
 import { useAuthStore } from '../store/authStore';
 import Icon from '../components/Icon';
 import type { UsuarioFilters, UsuarioListItem } from '../types/usuario';
@@ -115,13 +116,13 @@ export default function AdminUserManagementPage() {
     );
   }, [data, selectedCategoria]);
 
-  /* --- Category options extracted from current data --- */
+  /* --- Category options fetched from backend --- */
+  const { data: categoriasData } = useCategorias();
+
   const allCategories = useMemo(() => {
-    if (!data?.data) return [];
-    const set = new Set<string>();
-    data.data.forEach((u) => u.categorias.forEach((c) => set.add(c.nombre)));
-    return Array.from(set).sort();
-  }, [data]);
+    if (!categoriasData) return [];
+    return categoriasData.map((c) => c.nombre_categoria).sort();
+  }, [categoriasData]);
 
   /* --- Pagination helpers --- */
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
@@ -332,7 +333,7 @@ export default function AdminUserManagementPage() {
                 {!isLoading &&
                   !isError &&
                   filteredData.map((user) => (
-                    <UserRow key={user.uuid} user={user} currentUserRoleValue={currentUserRoleValue} />
+                    <UserRow key={user.uuid} user={user} currentUserRoleValue={currentUserRoleValue} allCategories={allCategories} />
                   ))}
               </tbody>
             </table>
@@ -396,7 +397,7 @@ export default function AdminUserManagementPage() {
 }
 
 /* ─── Row component ──────────────────────────────────────── */
-function UserRow({ user, currentUserRoleValue }: { user: UsuarioListItem; currentUserRoleValue: number }) {
+function UserRow({ user, currentUserRoleValue, allCategories }: { user: UsuarioListItem; currentUserRoleValue: number; allCategories: string[] }) {
   const [isEditing, setIsEditing] = useState(false);
   const rowRef = useRef<HTMLTableRowElement>(null);
 
@@ -420,7 +421,7 @@ function UserRow({ user, currentUserRoleValue }: { user: UsuarioListItem; curren
   const handleSave = () => {
     const isRoleChanged = editRol !== user.rol.id_rol;
     const currentCats = user.categorias.map(c => c.nombre.trim().toLowerCase()).sort().join(',');
-    const newCatsArray = editCategorias.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+    const newCatsArray = editRol === 2 ? editCategorias.split(',').map(c => c.trim().toLowerCase()).filter(Boolean) : [];
     const isCatsChanged = newCatsArray.slice().sort().join(',') !== currentCats;
     const isActivoChanged = editActivo !== user.activo;
 
@@ -451,17 +452,9 @@ function UserRow({ user, currentUserRoleValue }: { user: UsuarioListItem; curren
     <tr ref={rowRef} className={rowClasses}>
       {/* Nombre */}
       <td className="whitespace-nowrap px-5 py-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold uppercase text-emerald-800">
-            {user.nombre[0]}
-            {user.apellido[0]}
-          </span>
-          <div>
-            <p className="font-medium text-stone-900">
-              {user.nombre} {user.apellido}
-            </p>
-          </div>
-        </div>
+        <p className="font-medium text-stone-900">
+          {user.nombre} {user.apellido}
+        </p>
       </td>
 
       {/* Teléfono */}
@@ -497,18 +490,27 @@ function UserRow({ user, currentUserRoleValue }: { user: UsuarioListItem; curren
       {/* Especialidades */}
       <td className="px-5 py-4">
         {isEditing ? (
-          <input
-            type="text"
-            value={editCategorias}
-            onChange={(e) => setEditCategorias(e.target.value)}
-            placeholder="ej. hardware, redes"
-            className="w-full min-w-[150px] rounded border border-stone-300 px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
-          />
-        ) : user.categorias.length > 0 ? (
+          editRol === 2 ? (
+            <select
+              value={editCategorias}
+              onChange={(e) => setEditCategorias(e.target.value)}
+              className="w-full min-w-[150px] rounded border border-stone-300 px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+            >
+              <option value="">Ninguna</option>
+              {allCategories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-xs italic text-stone-300">—</span>
+          )
+        ) : user.rol.nombre_rol?.toUpperCase() === 'TECNICO' && user.categorias.length > 0 ? (
           <div className="flex flex-wrap gap-1">
             {user.categorias.map((cat) => (
               <span
-                key={cat.uuid}
+                key={cat.id}
                 className="inline-block rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200"
               >
                 {cat.nombre}
