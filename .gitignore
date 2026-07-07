@@ -18,7 +18,7 @@ dist/
 backend/generated/
 cookies.txt
 
-# Herramientas locales / config de editor de IA (no rastrear)
-.claude/
-CLAUDE.md
-.mcp.json
+
+# Migracion correctiva local de Prisma
+# Pendiente: decidir si se regenera una migracion limpia.
+backend/prisma/migrations/20260706235158_sync_categoria_schema/
