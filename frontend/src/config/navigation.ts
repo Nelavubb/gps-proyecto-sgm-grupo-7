@@ -22,14 +22,14 @@ const ADMINS: UserRole[] = ['SUPERADMIN', 'ADMIN'];
 export const MAIN_NAV: NavItem[] = [
   { label: 'Dashboard', path: '/dashboard', icon: 'dashboard', roles: ALL_ROLES },
   { label: 'Tickets', path: '/tickets', icon: 'ticket', roles: ALL_ROLES },
-  { label: 'Usuarios', path: '/users', icon: 'users', roles: ADMINS },
+  { label: 'Usuarios', path: '/usuarios', icon: 'users', roles: ADMINS },
   { label: 'Técnicos', path: '/technicians', icon: 'wrench', roles: ADMINS },
   { label: 'Reportes', path: '/reports', icon: 'chart', roles: ADMINS },
 ];
 
 /** Ítems fijados al pie del menú. */
 export const FOOTER_NAV: NavItem[] = [
-  { label: 'Configuración', path: '/settings', icon: 'settings', roles: ALL_ROLES },
+  { label: 'Configuración', path: '/configuracion', icon: 'settings', roles: ALL_ROLES },
 ];
 
 /** Filtra una lista de ítems según el rol del usuario. */
