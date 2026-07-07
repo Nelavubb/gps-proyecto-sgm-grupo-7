@@ -23,16 +23,15 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/admin/usuarios" element={<AdminUserManagementPage />} />
+            <Route path="/usuarios" element={<AdminUserManagementPage />} />
             <Route path="/tickets" element={<PlaceholderPage title="Tickets" />} />
-            <Route path="/users" element={<Navigate to="/admin/usuarios" replace />} />
             <Route
               path="/technicians"
               element={<PlaceholderPage title="Técnicos" />}
             />
             <Route path="/reports" element={<PlaceholderPage title="Reportes" />} />
             <Route
-              path="/settings"
+              path="/configuracion"
               element={<SettingsPage />}
             />
           </Route>
