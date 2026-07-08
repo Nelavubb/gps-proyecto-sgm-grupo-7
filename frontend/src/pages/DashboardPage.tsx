@@ -1,21 +1,17 @@
-import { Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { Link } from 'react-router-dom';
 import StatCard from '../components/StatCard';
+import TicketsEstadoChart from '../components/TicketsEstadoChart';
 import { useUsuariosCount } from '../hooks/useUsuariosCount';
-import { useQuery } from '@tanstack/react-query';
-import { ticketService } from '../services/ticketService';
+import { useTicketsActivosCount } from '../hooks/useTicketsActivosCount';
+import { useTicketsPorEstado } from '../hooks/useTicketsPorEstado';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const canSeeUsuarios = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   const usuariosCount = useUsuariosCount(canSeeUsuarios);
-
-  const { data: tickets, isLoading: isLoadingTickets } = useQuery({
-    queryKey: ['tickets'],
-    queryFn: ticketService.getTickets,
-  });
-
-  const ticketsActivos = tickets?.filter(t => !t.estado.es_estado_final).length ?? 0;
+  const ticketsActivos = useTicketsActivosCount();
+  const ticketsPorEstado = useTicketsPorEstado();
 
   return (
     <div className="space-y-6">
@@ -51,9 +47,18 @@ export default function DashboardPage() {
 
         <StatCard
           label="Tickets activos"
-          value={ticketsActivos}
+          value={ticketsActivos.data ?? 0}
           icon="ticket"
-          loading={isLoadingTickets}
+          loading={ticketsActivos.isLoading}
+          error={ticketsActivos.isError}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <TicketsEstadoChart
+          data={ticketsPorEstado.data ?? []}
+          loading={ticketsPorEstado.isLoading}
+          error={ticketsPorEstado.isError}
         />
       </div>
     </div>

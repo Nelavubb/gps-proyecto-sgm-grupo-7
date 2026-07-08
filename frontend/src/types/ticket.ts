@@ -1,21 +1,24 @@
-export interface Categoria {
-  id_categoria: number;
-  nombre_categoria: string;
-  descripcion?: string;
-  activo: boolean;
-}
-
-export interface EstadoTicket {
+export interface TicketEstado {
   id_estado: number;
   nombre_estado: string;
   es_estado_final: boolean;
 }
+export type EstadoTicket = TicketEstado;
 
-export interface PrioridadTicket {
+export interface TicketPrioridad {
   id_prioridad: number;
   nombre_prioridad: string;
   tiempo_sla_horas: number;
 }
+export type PrioridadTicket = TicketPrioridad;
+
+export interface TicketCategoria {
+  id_categoria: number;
+  nombre_categoria: string;
+  descripcion: string | null;
+  activo: boolean;
+}
+export type Categoria = TicketCategoria;
 
 export interface CreateTicketDto {
   titulo: string;
@@ -26,22 +29,37 @@ export interface CreateTicketDto {
   id_estado: number;
 }
 
+export interface TicketCategoriaRel {
+  id_categorias_ticket: number;
+  id_categoria: number;
+  id_ticket: number;
+  categoria: TicketCategoria;
+}
+
+export interface TicketCreador {
+  uuid_usuario: string;
+  nombre: string;
+  apellido: string;
+  email?: string;
+}
+
 export interface Ticket {
   id_ticket: number;
   uuid_ticket: string;
+  id_estado: number;
+  id_prioridad: number;
+  id_creador: number;
   titulo: string;
   descripcion: string;
-  ubicacion_texto: string;
+  ubicacion_texto: string | null;
+  latitud: string | null;
+  longitud: string | null;
   fecha_creacion: string;
-  estado: EstadoTicket;
-  prioridad: PrioridadTicket;
-  creador: {
-    uuid_usuario: string;
-    nombre: string;
-    apellido: string;
-    email?: string;
-  };
-  categorias_ticket: {
-    categoria: Categoria;
-  }[];
+  fecha_actualizacion: string;
+  fecha_cierre: string | null;
+  fecha_vencimiento_sla: string | null;
+  estado: TicketEstado;
+  prioridad: TicketPrioridad;
+  categorias_ticket: TicketCategoriaRel[];
+  creador: TicketCreador;
 }
