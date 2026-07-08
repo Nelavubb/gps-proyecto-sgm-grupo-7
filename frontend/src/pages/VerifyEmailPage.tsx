@@ -58,7 +58,7 @@ export default function VerifyEmailPage() {
       setServerError(null);
       setUser(data.user);
       setTimeout(() => {
-        navigate('/', { replace: true });
+        navigate('/dashboard', { replace: true });
       }, 2000);
     },
     onError: (err) => {
