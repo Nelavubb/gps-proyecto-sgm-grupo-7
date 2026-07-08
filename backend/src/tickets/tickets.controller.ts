@@ -27,6 +27,7 @@ interface RequestConUsuario extends Request {
     userId: number;
     email: string;
     rol: number;
+    rol_nombre: string;
   };
 }
 // El controlador de tickets se encarga de recibir las solicitudes HTTP relacionadas con los tickets,
@@ -47,10 +48,16 @@ export class TicketsController {
 
     return await this.ticketsService.createTicket(idCreador, createTicketDto);
   }
-  // Endpoint para listar todos los tickets
+  // Endpoint para listar tickets. El listado se filtra según el rol:
+  // - USUARIO: solo los tickets que él creó
+  // - TECNICO: solo los tickets que tiene asignados
+  // - ADMIN / SUPERADMIN: todos los tickets
   @Get()
-  async findAll() {
-    return await this.ticketsService.findAll();
+  async findAll(@Req() req: RequestConUsuario) {
+    return await this.ticketsService.findAll(
+      req.user.userId,
+      req.user.rol_nombre,
+    );
   }
 
   @Get('prioridades')

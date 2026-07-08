@@ -4,6 +4,7 @@ import RegisterPage from './pages/RegisterPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import DashboardPage from './pages/DashboardPage';
 import AdminUserManagementPage from './pages/AdminUserManagementPage';
+import TicketsPage from './pages/TicketsPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import SettingsPage from './pages/SettingsPage';
 import AppLayout from './components/layout/AppLayout';
@@ -23,8 +24,9 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/usuarios" element={<AdminUserManagementPage />} />
-            <Route path="/tickets" element={<PlaceholderPage title="Tickets" />} />
+            <Route path="/admin/usuarios" element={<AdminUserManagementPage />} />
+            <Route path="/tickets" element={<TicketsPage />} />
+            <Route path="/users" element={<Navigate to="/admin/usuarios" replace />} />
             <Route
               path="/technicians"
               element={<PlaceholderPage title="Técnicos" />}

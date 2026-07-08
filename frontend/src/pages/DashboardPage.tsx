@@ -1,11 +1,16 @@
 import { useAuthStore } from '../store/authStore';
 import StatCard from '../components/StatCard';
+import TicketsEstadoChart from '../components/TicketsEstadoChart';
 import { useUsuariosCount } from '../hooks/useUsuariosCount';
+import { useTicketsActivosCount } from '../hooks/useTicketsActivosCount';
+import { useTicketsPorEstado } from '../hooks/useTicketsPorEstado';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const canSeeUsuarios = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   const usuariosCount = useUsuariosCount(canSeeUsuarios);
+  const ticketsActivos = useTicketsActivosCount();
+  const ticketsPorEstado = useTicketsPorEstado();
 
   return (
     <div className="space-y-6">
@@ -31,10 +36,18 @@ export default function DashboardPage() {
 
         <StatCard
           label="Tickets activos"
-          value="—"
+          value={ticketsActivos.data ?? 0}
           icon="ticket"
-          disabled
-          hint="Disponible al integrar la API de tickets"
+          loading={ticketsActivos.isLoading}
+          error={ticketsActivos.isError}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <TicketsEstadoChart
+          data={ticketsPorEstado.data ?? []}
+          loading={ticketsPorEstado.isLoading}
+          error={ticketsPorEstado.isError}
         />
       </div>
     </div>
