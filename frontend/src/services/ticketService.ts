@@ -1,5 +1,5 @@
 import { api } from '../lib/axios';
-import type { CreateTicketDto, EstadoTicket, PrioridadTicket, Categoria, Ticket } from '../types/ticket';
+import type { CreateTicketDto, EstadoTicket, PrioridadTicket, Categoria, Ticket, UpdateTicketStatusDto } from '../types/ticket';
 
 export const ticketService = {
   createTicket: async (data: CreateTicketDto) => {
@@ -9,6 +9,16 @@ export const ticketService = {
 
   getTickets: async (): Promise<Ticket[]> => {
     const response = await api.get('/tickets');
+    return response.data;
+  },
+
+  getTicketByUuid: async (uuid: string): Promise<Ticket> => {
+    const response = await api.get(`/tickets/${uuid}`);
+    return response.data;
+  },
+
+  updateTicketStatus: async (uuid: string, data: UpdateTicketStatusDto): Promise<Ticket> => {
+    const response = await api.patch(`/tickets/${uuid}/estado`, data);
     return response.data;
   },
 

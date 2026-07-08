@@ -1,7 +1,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { createTicketSchema } from '../schemas/ticket.schema';
 import type { CreateTicketFormValues } from '../schemas/ticket.schema';
 import { ticketService } from '../services/ticketService';
@@ -11,6 +11,8 @@ import { useState, useEffect } from 'react';
 
 export default function CreateTicketPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = location.state?.from || '/dashboard';
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Fetch Categorías
@@ -63,13 +65,13 @@ export default function CreateTicketPage() {
   const mutation = useMutation({
     mutationFn: ticketService.createTicket,
     onSuccess: () => {
-      navigate('/dashboard'); // O a la vista del ticket
+      navigate(returnTo);
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onError: (error: any) => {
       setErrorMsg(
         error?.response?.data?.message ||
-          'Error al crear el ticket. Por favor intente de nuevo.',
+        'Error al crear el ticket. Por favor intente de nuevo.',
       );
     },
   });
@@ -116,7 +118,7 @@ export default function CreateTicketPage() {
 
           {/* Título */}
           <Input
-            label="Título del problema"
+            label="Título del Problema"
             type="text"
             id="titulo"
             iconName="edit"
@@ -270,7 +272,7 @@ export default function CreateTicketPage() {
           <div className="pt-4 flex justify-end gap-3 border-t border-gray-900/10">
             <Button
               type="button"
-              onClick={() => navigate('/dashboard')}
+              onClick={() => navigate(returnTo)}
               disabled={mutation.isPending}
             >
               Cancelar
