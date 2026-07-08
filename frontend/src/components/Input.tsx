@@ -1,9 +1,9 @@
 import { forwardRef, useState, type InputHTMLAttributes } from 'react';
-import Icon from './Icon';
+import Icon, { type IconName } from './Icon';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
-  iconName: 'mail' | 'lock' | 'user' | 'phone';
+  iconName?: IconName;
   error?: string;
 }
 
@@ -24,14 +24,16 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           {label}
         </label>
         <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400">
-            <Icon name={iconName} className="h-5 w-5" />
-          </span>
+          {iconName && (
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400">
+              <Icon name={iconName} className="h-5 w-5" />
+            </span>
+          )}
           <input
             ref={ref}
             id={inputId}
             type={inputType}
-            className={`w-full rounded border bg-white py-2.5 pl-10 pr-10 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+            className={`w-full rounded border bg-white py-2.5 ${iconName ? 'pl-10' : 'pl-3'} pr-10 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
               error
                 ? 'border-red-400 focus:border-red-500'
                 : 'border-stone-300 focus:border-emerald-500'
