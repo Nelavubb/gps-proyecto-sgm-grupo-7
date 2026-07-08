@@ -53,6 +53,7 @@ const ESTADOS_TICKET = [
   { nombre_estado: 'Pendiente', es_estado_final: false },
   { nombre_estado: 'Asignado', es_estado_final: false },
   { nombre_estado: 'EnProceso', es_estado_final: false },
+  { nombre_estado: 'Por_Validar', es_estado_final: false },
   { nombre_estado: 'Finalizado', es_estado_final: true },
 ];
 

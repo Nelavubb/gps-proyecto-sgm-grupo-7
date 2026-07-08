@@ -11,6 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
 import TicketsPage from './pages/TicketsPage';
 import CreateTicketPage from './pages/CreateTicketPage';
+import TicketDetailPage from './pages/TicketDetailPage';
 
 export default function App() {
   return (
@@ -25,9 +26,11 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard/ticketsNuevo" element={<CreateTicketPage />} />
             <Route path="/usuarios" element={<AdminUserManagementPage />} />
             <Route path="/tickets" element={<TicketsPage />} />
             <Route path="/tickets/nuevo" element={<CreateTicketPage />} />
+            <Route path="/tickets/:uuid" element={<TicketDetailPage />} />
             <Route
               path="/technicians"
               element={<PlaceholderPage title="Técnicos" />}

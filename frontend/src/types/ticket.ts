@@ -62,4 +62,25 @@ export interface Ticket {
   prioridad: TicketPrioridad;
   categorias_ticket: TicketCategoriaRel[];
   creador: TicketCreador;
+  historial?: HistorialTicket[];
+}
+
+export interface HistorialTicket {
+  id_historial_ticket: number;
+  uuid_historial_ticket: string;
+  id_ticket: number;
+  id_usuario_accion: number;
+  accion: string;
+  valor_anterior: string | null;
+  valor_nuevo: string | null;
+  fecha_cambio: string;
+  usuario_accion: {
+    nombre: string;
+    apellido: string;
+  };
+}
+
+export interface UpdateTicketStatusDto {
+  id_estado: number;
+  comentario_cierre?: string;
 }

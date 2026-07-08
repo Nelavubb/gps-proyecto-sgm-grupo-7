@@ -202,7 +202,8 @@ export default function TicketsPage() {
           <div>
             <Link
               to="/tickets/nuevo"
-              className="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 transition-colors"
+              state={{ from: '/tickets' }}
+              className="inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 transition-colors"
             >
               + Crear Nuevo Ticket
             </Link>
@@ -417,7 +418,10 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
     FALLBACK_BADGE;
 
   return (
-    <article className="flex flex-col rounded-lg border border-stone-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+    <Link 
+      to={`/tickets/${ticket.uuid_ticket}`}
+      className="flex flex-col rounded-lg border border-stone-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+    >
       {/* Badges: estado + prioridad */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
@@ -472,6 +476,6 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
           {formatDate(ticket.fecha_creacion)}
         </span>
       </div>
-    </article>
+    </Link>
   );
 }
