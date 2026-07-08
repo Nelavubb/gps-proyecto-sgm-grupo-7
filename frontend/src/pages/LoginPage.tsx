@@ -13,6 +13,7 @@ const PROFILES = [
   { key: 'USUARIO', icon: 'user' as const, title: 'Usuario Final', subtitle: 'Reporta fallas', email: 'usuario@sgm.corp' },
   { key: 'TECNICO', icon: 'wrench' as const, title: 'Personal Técnico', subtitle: 'Recibe tareas', email: 'tecnico@sgm.corp' },
   { key: 'ADMIN', icon: 'shield' as const, title: 'Administrador', subtitle: 'Gestiona flujos', email: 'admin@sgm.corp' },
+  { key: 'SUPERADMIN', icon: 'shield' as const, title: 'Super Admin', subtitle: 'Control total', email: 'superadmin@sgm.corp' },
 ];
 
 const DEMO_PASSWORD = 'Demo1234!Demo';
