@@ -30,7 +30,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
           <Icon name="bell" className="h-5 w-5" />
         </button>
         <Link
-          to="/settings"
+          to="/configuracion"
           className="rounded p-2 transition-colors hover:bg-stone-100"
           aria-label="Cuenta"
         >

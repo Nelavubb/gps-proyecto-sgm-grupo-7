@@ -33,7 +33,7 @@ export default function App() {
             />
             <Route path="/reports" element={<PlaceholderPage title="Reportes" />} />
             <Route
-              path="/settings"
+              path="/configuracion"
               element={<SettingsPage />}
             />
           </Route>

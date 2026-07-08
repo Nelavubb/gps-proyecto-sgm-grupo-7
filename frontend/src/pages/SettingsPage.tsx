@@ -74,7 +74,6 @@ export default function SettingsPage() {
     try {
       const response = await verifyEmail(pin);
       setUser(response.user);
-      localStorage.setItem('auth_token', response.access_token);
       
       setShowVerifyModal(false);
       setIsEditing(false);
