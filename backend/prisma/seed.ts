@@ -19,6 +19,7 @@ const DEMO_ROLES = [
     descripcion_rol: 'Personal técnico que resuelve tickets',
   },
   { nombre_rol: 'ADMIN', descripcion_rol: 'Administrador que gestiona flujos' },
+  { nombre_rol: 'SUPERADMIN', descripcion_rol: 'Super administrador con control total' },
 ];
 
 const DEMO_USERS = [
@@ -39,6 +40,12 @@ const DEMO_USERS = [
     apellido: 'Torres',
     email: 'admin@sgm.corp',
     roleName: 'ADMIN',
+  },
+  {
+    nombre: 'Super',
+    apellido: 'Admin',
+    email: 'superadmin@sgm.corp',
+    roleName: 'SUPERADMIN',
   },
 ];
 
