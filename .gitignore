@@ -2,7 +2,8 @@
 node_modules/
 .pnpm-store/
 .pnpm-store
-pnpm-lock.yaml
+# NOTA: pnpm-lock.yaml DEBE estar versionado. La CI usa
+# `pnpm install --frozen-lockfile`, que falla si el lockfile no existe.
 
 # Entornos
 .env
