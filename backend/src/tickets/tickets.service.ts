@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdatePriorityDto } from './dto/update-priority.dto';
@@ -83,9 +84,26 @@ export class TicketsService {
     });
   }
 
-  // Método adicional para listar tickets (útil para pruebas)
-  async findAll() {
+  // Lista los tickets visibles para el usuario según su rol:
+  // - ADMIN / SUPERADMIN: todos los tickets
+  // - TECNICO: solo los tickets que tiene asignados
+  // - USUARIO (o cualquier otro): solo los tickets que él creó
+  async findAll(userId: number, rolNombre: string) {
+    const rol = (rolNombre || '').toUpperCase();
+
+    let where: Prisma.TicketWhereInput = {};
+    if (rol === 'ADMIN' || rol === 'SUPERADMIN') {
+      where = {};
+    } else if (rol === 'TECNICO') {
+      // Tickets donde el usuario figura como técnico en alguna asignación
+      where = { asignaciones: { some: { id_tecnico: userId } } };
+    } else {
+      // Usuario final: solo lo que él creó
+      where = { id_creador: userId };
+    }
+
     return this.prisma.db.ticket.findMany({
+      where,
       orderBy: { fecha_creacion: 'desc' }, // Los más nuevos primero
       include: {
         estado: true,

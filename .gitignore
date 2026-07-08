@@ -2,7 +2,8 @@
 node_modules/
 .pnpm-store/
 .pnpm-store
-pnpm-lock.yaml
+# NOTA: pnpm-lock.yaml DEBE estar versionado. La CI usa
+# `pnpm install --frozen-lockfile`, que falla si el lockfile no existe.
 
 # Entornos
 .env
@@ -18,7 +19,7 @@ dist/
 backend/generated/
 cookies.txt
 
-# Herramientas locales / config de editor de IA (no rastrear)
-.claude/
-CLAUDE.md
-.mcp.json
+
+# Migracion correctiva local de Prisma
+# Pendiente: decidir si se regenera una migracion limpia.
+backend/prisma/migrations/20260706235158_sync_categoria_schema/
