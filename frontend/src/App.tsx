@@ -25,9 +25,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/admin/usuarios" element={<AdminUserManagementPage />} />
-            <Route path="/users" element={<Navigate to="/admin/usuarios" replace />} />
-            <Route path="/usuarios" element={<Navigate to="/admin/usuarios" replace />} />
+            <Route path="/usuarios" element={<AdminUserManagementPage />} />
             <Route path="/tickets" element={<TicketsPage />} />
             <Route path="/tickets/nuevo" element={<CreateTicketPage />} />
             <Route
