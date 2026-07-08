@@ -3,18 +3,30 @@ export interface TicketEstado {
   nombre_estado: string;
   es_estado_final: boolean;
 }
+export type EstadoTicket = TicketEstado;
 
 export interface TicketPrioridad {
   id_prioridad: number;
   nombre_prioridad: string;
   tiempo_sla_horas: number;
 }
+export type PrioridadTicket = TicketPrioridad;
 
 export interface TicketCategoria {
   id_categoria: number;
   nombre_categoria: string;
   descripcion: string | null;
   activo: boolean;
+}
+export type Categoria = TicketCategoria;
+
+export interface CreateTicketDto {
+  titulo: string;
+  descripcion: string;
+  ubicacion_texto: string;
+  ids_categorias: number[];
+  id_prioridad: number;
+  id_estado: number;
 }
 
 export interface TicketCategoriaRel {
@@ -28,7 +40,7 @@ export interface TicketCreador {
   uuid_usuario: string;
   nombre: string;
   apellido: string;
-  email: string;
+  email?: string;
 }
 
 export interface Ticket {

@@ -10,15 +10,36 @@ const prisma = new PrismaClient({ adapter });
 const DEMO_PASSWORD = 'Demo1234!Demo';
 
 const DEMO_ROLES = [
-  { nombre_rol: 'USUARIO', descripcion_rol: 'Usuario final que reporta fallas' },
-  { nombre_rol: 'TECNICO', descripcion_rol: 'Personal técnico que resuelve tickets' },
+  {
+    nombre_rol: 'USUARIO',
+    descripcion_rol: 'Usuario final que reporta fallas',
+  },
+  {
+    nombre_rol: 'TECNICO',
+    descripcion_rol: 'Personal técnico que resuelve tickets',
+  },
   { nombre_rol: 'ADMIN', descripcion_rol: 'Administrador que gestiona flujos' },
 ];
 
 const DEMO_USERS = [
-  { nombre: 'Carlos', apellido: 'Mendoza', email: 'usuario@sgm.corp', roleName: 'USUARIO' },
-  { nombre: 'Luis', apellido: 'Ramírez', email: 'tecnico@sgm.corp', roleName: 'TECNICO' },
-  { nombre: 'Ana', apellido: 'Torres', email: 'admin@sgm.corp', roleName: 'ADMIN' },
+  {
+    nombre: 'Carlos',
+    apellido: 'Mendoza',
+    email: 'usuario@sgm.corp',
+    roleName: 'USUARIO',
+  },
+  {
+    nombre: 'Luis',
+    apellido: 'Ramírez',
+    email: 'tecnico@sgm.corp',
+    roleName: 'TECNICO',
+  },
+  {
+    nombre: 'Ana',
+    apellido: 'Torres',
+    email: 'admin@sgm.corp',
+    roleName: 'ADMIN',
+  },
 ];
 
 const ESTADOS_TICKET = [
@@ -29,6 +50,7 @@ const ESTADOS_TICKET = [
 ];
 
 const PRIORIDADES = [
+  { nombre_prioridad: 'Pendiente', tiempo_sla_horas: 0 },
   { nombre_prioridad: 'Baja', tiempo_sla_horas: 72 },
   { nombre_prioridad: 'Media', tiempo_sla_horas: 24 },
   { nombre_prioridad: 'Alta', tiempo_sla_horas: 8 },
@@ -38,10 +60,19 @@ const PRIORIDADES = [
 // Catálogo único de categorías — se usa tanto para clasificar tickets
 // (tipo de falla) como para etiquetar técnicos (lo que sabe resolver).
 const CATEGORIAS = [
-  { nombre_categoria: 'eléctrica', descripcion: 'Fallas eléctricas y de iluminación' },
-  { nombre_categoria: 'hidráulica', descripcion: 'Fugas y obstrucciones de agua' },
+  {
+    nombre_categoria: 'eléctrica',
+    descripcion: 'Fallas eléctricas y de iluminación',
+  },
+  {
+    nombre_categoria: 'hidráulica',
+    descripcion: 'Fugas y obstrucciones de agua',
+  },
   { nombre_categoria: 'estructural', descripcion: 'Paredes, techos y pisos' },
-  { nombre_categoria: 'climatización', descripcion: 'Aires acondicionados y ventilación' },
+  {
+    nombre_categoria: 'climatización',
+    descripcion: 'Aires acondicionados y ventilación',
+  },
   { nombre_categoria: 'redes', descripcion: 'Conectividad y cableado de red' },
 ];
 

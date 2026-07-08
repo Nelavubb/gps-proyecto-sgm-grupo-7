@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useTickets } from '../hooks/useTickets';
 import Icon from '../components/Icon';
 import type { Ticket } from '../types/ticket';
+import { Link } from 'react-router-dom';
 
 /* ─── Mapas de estilos ────────────────────────────────────── */
 const ESTADO_STYLE: Record<
@@ -180,7 +181,7 @@ export default function TicketsPage() {
     <div className="min-h-screen bg-stone-100">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* ── Header ──────────────────────────────────────────── */}
-        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-700 text-white">
@@ -197,6 +198,14 @@ export default function TicketsPage() {
                   : `${tickets.length} ticket${tickets.length !== 1 ? 's' : ''} registrado${tickets.length !== 1 ? 's' : ''}`
                 : 'Cargando...'}
             </p>
+          </div>
+          <div>
+            <Link
+              to="/tickets/nuevo"
+              className="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 transition-colors"
+            >
+              + Crear Nuevo Ticket
+            </Link>
           </div>
         </div>
 
