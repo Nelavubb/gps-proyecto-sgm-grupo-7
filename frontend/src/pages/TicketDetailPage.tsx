@@ -8,6 +8,8 @@ import { useEstados } from '../hooks/useEstados';
 import { useAuthStore } from '../store/authStore';
 import Icon from '../components/Icon';
 import Button from '../components/Button';
+import { assetUrl } from '../lib/assets';
+import { getEstadoStyle } from '../lib/estadoStyle';
 
 export default function TicketDetailPage() {
   const { uuid } = useParams<{ uuid: string }>();
@@ -24,12 +26,6 @@ export default function TicketDetailPage() {
   const [feedbackModal, setFeedbackModal] = useState<{ show: boolean, message: string, type: 'success' | 'error' }>({ show: false, message: '', type: 'success' });
   const [hasInitializedAdminFields, setHasInitializedAdminFields] = useState(false);
   const [adminValidacionComentario, setAdminValidacionComentario] = useState('');
-
-  const formatEstado = (estado: string) => {
-    if (estado === 'EnProceso') return 'En Proceso';
-    if (estado === 'Por_Validar') return 'Por Validar';
-    return estado;
-  };
 
   const formatHistorialValue = (value: string | null) => {
     if (!value) return '';
@@ -128,6 +124,7 @@ export default function TicketDetailPage() {
   }
 
   const isFinalizado = ticket?.estado?.es_estado_final;
+  const estadoStyle = getEstadoStyle(ticket.estado.nombre_estado);
 
   // Lógica del Técnico
   // El usuario actual es el técnico asignado si existe una asignación activa (Asignado) hacia su ID.
@@ -229,8 +226,11 @@ export default function TicketDetailPage() {
             <div className="border-b border-stone-200 px-6 py-5">
               <div className="flex items-center justify-between">
                 <h1 className="text-xl font-bold text-stone-900">{ticket.titulo}</h1>
-                <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-800">
-                  {formatEstado(ticket.estado.nombre_estado)}
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${estadoStyle.badge}`}
+                >
+                  <span className={`h-2 w-2 rounded-full ${estadoStyle.dot}`} />
+                  {estadoStyle.label}
                 </span>
               </div>
               <div className="mt-2 text-sm text-stone-500">
@@ -269,6 +269,38 @@ export default function TicketDetailPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Evidencias del ticket */}
+              {ticket.evidencias && ticket.evidencias.length > 0 && (
+                <div className="mt-6 border-t border-stone-200 pt-6">
+                  <h3 className="text-sm font-medium text-stone-500">Evidencias</h3>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    {ticket.evidencias.map((ev) => (
+                      <a
+                        key={ev.id_evidencia}
+                        href={assetUrl(ev.url_archivo)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="relative block h-24 w-24 overflow-hidden rounded-md border border-stone-200 transition-opacity hover:opacity-90"
+                      >
+                        {ev.tipo_evidencia === 'Imagen' ? (
+                          <img
+                            src={assetUrl(ev.url_archivo)}
+                            alt="Evidencia"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-stone-50">
+                            <span className="text-xs font-medium text-stone-500">
+                              {ev.tipo_evidencia}
+                            </span>
+                          </div>
+                        )}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -432,9 +464,9 @@ export default function TicketDetailPage() {
                       <h3 className="text-sm font-medium text-stone-900 mb-2">Evidencia Adjunta:</h3>
                       <div className="flex flex-wrap gap-4">
                         {ticket.evidencias.map(ev => (
-                          <a key={ev.id_evidencia} href={ev.url_archivo} target="_blank" rel="noreferrer" className="relative block h-24 w-24 overflow-hidden rounded-md border border-stone-200">
+                          <a key={ev.id_evidencia} href={assetUrl(ev.url_archivo)} target="_blank" rel="noreferrer" className="relative block h-24 w-24 overflow-hidden rounded-md border border-stone-200">
                             {ev.tipo_evidencia === 'Imagen' ? (
-                              <img src={ev.url_archivo} alt="Evidencia" className="h-full w-full object-cover hover:opacity-75 transition-opacity" />
+                              <img src={assetUrl(ev.url_archivo)} alt="Evidencia" className="h-full w-full object-cover hover:opacity-75 transition-opacity" />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-stone-50 hover:bg-stone-100 transition-colors">
                                 <span className="text-xs font-medium text-stone-500">{ev.tipo_evidencia}</span>
