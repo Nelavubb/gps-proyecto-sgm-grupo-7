@@ -444,7 +444,7 @@ export default function CreateTicketPage() {
                   <p className="pl-1">o arrastra y suelta</p>
                 </div>
                 <p className="text-xs leading-5 text-gray-600">
-                  PNG, JPG, MP4 hasta 10MB · máximo {MAX_FILES} archivos
+                  PNG, JPG hasta 10MB · máximo {MAX_FILES} archivos
                 </p>
               </div>
             </div>
