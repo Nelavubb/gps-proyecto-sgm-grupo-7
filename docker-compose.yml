@@ -18,10 +18,10 @@ services:
       - postgres_data:/var/lib/postgresql/data # Persiste los datos aunque el contenedor se destruya
     healthcheck:
       #docker verificará que PostgreSQL esté listo antes de que el backend intente conectarse
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 10s   #revisar cada 10seg
-      timeout: 5s     #tiempo de espera max 5seg
-      retries: 5      #reintenta 5 veces antes de fallar
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 10s #revisar cada 10seg
+      timeout: 5s #tiempo de espera max 5seg
+      retries: 5 #reintenta 5 veces antes de fallar
 
   backend:
     container_name: sgm_backend
@@ -32,13 +32,13 @@ services:
       - CI=true # Evita que NestJS entre en modo de producción dentro del contenedor
       - PNPM_HOME=/pnpm # Configura la ubicación del store de pnpm dentro del contenedor
       - NODE_ENV=development # Espera a que la BD esté HEALTHY antes de arrancar (no solo "started"), Luego corre las migraciones automáticamente y levanta el servidor
-    command: sh -c "cd /app/backend && npx prisma generate && npx prisma migrate deploy && pnpm run start:dev"
+    command: sh -c "cd /app/backend && npx prisma generate && npx prisma migrate deploy && npx prisma db seed && pnpm run start:dev"
     ports:
       - "3000:3000"
     volumes:
       - .:/app # Sincroniza el código local con el contenedor
       # Protegemos todas las carpetas node_modules para evitar conflictos de dependencias entre host y contenedor
-      - /app/node_modules 
+      - /app/node_modules
       - /app/backend/node_modules
       - /app/frontend/node_modules
       - pnpm_store:/pnpm # Volumen para el store de pnpm
@@ -49,29 +49,29 @@ services:
         condition: service_healthy # Espera a que la BD esté HEALTHY antes de arrancar (no solo "started")
     restart: unless-stopped
 
-#  frontend:
-#    container_name: sgm_frontend
-#    build:
-#      context: .
-#      dockerfile: frontend/Dockerfile
-#    command: sh -c "pnpm install && pnpm run dev --host"
-#    ports:
-#      - "5173:5173"
-#    volumes:
-#      - .:/app # Sincroniza el código local con el contenedor
-#      # Protegemos todas las carpetas node_modules para evitar conflictos de dependencias entre host y contenedor
-#      - /app/node_modules
-#      - /app/backend/node_modules
-#      - /app/frontend/node_modules
-#      - pnpm_store:/pnpm
-#    environment:
-#      - CI=true # Evita que Vite entre en modo de producción dentro del contenedor
-#      - PNPM_HOME=/pnpm # Configura la ubicación del store de pnpm dentro del contenedor
-#    env_file:
-#      - ./frontend/.env
-#    restart: unless-stopped
-#   depends_on:
-#      - backend # Asegura que el backend se levante primero
+  frontend:
+    container_name: sgm_frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    command: sh -c "pnpm install && pnpm run dev --host"
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app # Sincroniza el código local con el contenedor
+      # Protegemos todas las carpetas node_modules para evitar conflictos de dependencias entre host y contenedor
+      - /app/node_modules
+      - /app/backend/node_modules
+      - /app/frontend/node_modules
+      - pnpm_store:/pnpm
+    environment:
+      - CI=true # Evita que Vite entre en modo de producción dentro del contenedor
+      - PNPM_HOME=/pnpm # Configura la ubicación del store de pnpm dentro del contenedor
+    env_file:
+      - ./frontend/.env
+    restart: unless-stopped
+    depends_on:
+      - backend # Asegura que el backend se levante primero
 
 volumes:
   pnpm_store:

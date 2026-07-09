@@ -4,5 +4,6 @@ packages:
 allowBuilds:
   '@nestjs/core': true
   '@prisma/engines': false
+  bcrypt: true
   prisma: false
   unrs-resolver: true

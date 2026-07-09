@@ -1,265 +1,292 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// schema.prisma — SGM Sistema de Gestión de Mantenimiento
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
-//generator le dice a Prisma que cliente generar
 generator client {
   provider = "prisma-client-js"
-  output   = "../node_modules/.prisma/client"
+  //output   = "../node_modules/.prisma/client"
 }
-//datasource conecta con tu base de datos via DATABASE_URL del .env
+
 datasource db {
   provider = "postgresql"
 }
 
-//enums
-//enums de SQL se traducen directamente a enums de prisma
-//postgreSQL los almacena eficientemente como tipos nativos
+// ─────────────────────────────────────────────────────────────
+// NOTA SOBRE UUID
+// Cada tabla tiene DOS identificadores:
+//  • id_*   (INT, PK)     → uso interno, FKs entre tablas, JOINs rápidos
+//  • uuid_* (STRING)      → identificador público expuesto en la API
+// El frontend usa uuid en las URLs; el backend lo traduce a id internamente
+// (ver UuidResolverHelper en src/common/helpers/).
+// ─────────────────────────────────────────────────────────────
 
-enum EstadoTicket {
-  Pendiente
-  Asignado
-  EnProceso //"En Proceso" no puede tener espacios en Prisma
-  Finalizado
+// ─────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────
 
-  @@map("estado_ticket") // Nombre del tipo ENUM en PostgreSQL
-}
-
-enum PrioridadTicket {
-  Baja
-  Media
-  Alta
-  Critica
-
-  @@map("prioridad_ticket")
-}
-
-enum TipoFalla {
-  Electrica
-  Estructural
-  Sanitaria
-  Otro
-
-  @@map("tipo_falla")
-}
-
-enum TipoArchivo {
+enum TipoEvidencia {
   Imagen
   Video
   Documento
 
-  @@map("tipo_archivo")
+  @@map("tipo_evidencia")
 }
 
-enum NivelCriticidad {
-  Media
-  Alta
-  Critica
+// ─────────────────────────────────────────────────────────────
+// TABLAS DE CATÁLOGO
+// ─────────────────────────────────────────────────────────────
 
-  @@map("nivel_criticidad")
-}
-
-//modelos
-
-//rol
-//tabla base sin dependencias, se define primero
-
+// ── ROL ──────────────────────────────────────────────────────
 model Rol {
-  id_rol Int @id @default(autoincrement())
-  nombre_rol String @unique @db.VarChar(30)
-  descripcion String? //TEXT nullable → String? en prisma
+  id_rol          Int     @id @default(autoincrement())
+  nombre_rol      String  @unique @db.VarChar(30)
+  descripcion_rol String?
 
-  //relacion 1:N — Un Rol tiene muchos Usuarios
-  usuarios    Usuario[]
+  usuarios Usuario[]
 
-  @@map("rol") //nombre real de la tabla en postgreSQL (convención snake_case)
+  @@map("rol")
 }
 
-//usuario
-//referencia a Rol (FK), se define despues de Rol
+// ── ESTADO_TICKET ─────────────────────────────────────────────
+model EstadoTicket {
+  id_estado       Int     @id @default(autoincrement())
+  nombre_estado   String  @unique @db.VarChar(50)
+  es_estado_final Boolean @default(false)
+
+  tickets Ticket[]
+
+  @@map("estado_ticket")
+}
+
+// ── PRIORIDAD_TICKET ──────────────────────────────────────────
+model PrioridadTicket {
+  id_prioridad     Int    @id @default(autoincrement())
+  nombre_prioridad String @unique @db.VarChar(50)
+  tiempo_sla_horas Int
+
+  tickets Ticket[]
+
+  @@map("prioridad_ticket")
+}
+
+// ── CATEGORIA ─────────────────────────────────────────────────
+// intermedias N:M (categorias_ticket y categorias_usuario).
+model Categoria {
+  id_categoria    Int     @id @default(autoincrement())
+  nombre_categoria String @unique @db.VarChar(100)
+  descripcion     String? // "descripión" en el diagrama, corregido a descripcion
+  activo          Boolean @default(true)
+
+  // Relaciones N:M via tablas intermedias
+  categorias_ticket  CategoriasTicket[]
+  categorias_usuario CategoriasUsuario[]
+
+  @@map("categoria")
+}
+
+// ─────────────────────────────────────────────────────────────
+// ENTIDADES PRINCIPALES
+// ─────────────────────────────────────────────────────────────
+
+// ── USUARIO ───────────────────────────────────────────────────
 model Usuario {
-  id_usuario Int @id @default(autoincrement())
-  nombre String @db.VarChar(80)
-  apellido String @db.VarChar(80)
-  email String @unique @db.VarChar(150)
-  password_hash String @db.VarChar(255)
-  telefono String? @db.VarChar(20)
-  activo Boolean @default(true)
-  fecha_registro DateTime @default(now())
+  id_usuario          Int      @id @default(autoincrement())
+  uuid_usuario        String   @unique @default(uuid()) @db.VarChar(36)
 
-  //FK hacia Rol
-  id_rol Int
-  rol Rol @relation(fields: [id_rol], references: [id_rol])
+  id_rol              Int
+  rol                 Rol      @relation(fields: [id_rol], references: [id_rol])
 
-  //relaciones inversas (campos virtuales, no columnas en BD)
-  //un usuario puede reportar muchos tickets
-  tickets_reportados Ticket[] @relation("Reportante")
-  //un admin puede gestionar muchos tickets
-  tickets_administrados Ticket[] @relation("Administrador")
-  //un tecnico puede resolver muchos tickets
-  tickets_asignados_tec Ticket[] @relation("Tecnico")
+  nombre            String   @db.VarChar(80)
+  apellido          String   @db.VarChar(80)
+  email             String   @unique @db.VarChar(150)
+  password_hash     String   @db.VarChar(255)
+  telefono          String?  @db.VarChar(20)
+  activo            Boolean  @default(true)
+  email_verificado  Boolean  @default(false)
+  email_pendiente   String?  @db.VarChar(150)
+  codigo_verificacion String? @db.VarChar(6)
+  codigo_verificacion_expira DateTime?
+  fecha_registro    DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
 
-  evidencias_subidas Evidencia[]
-  cambios_historial HistorialEstado[]
+  // ── Relaciones inversas (virtuales, no son columnas en BD) ──
+  tickets_creados         Ticket[]            @relation("Creador")
+  asignaciones_recibidas  AsignacionTicket[]
 
-  //relaciones en tablas asociativas
-  asignaciones_como_admin Asignacion[] @relation("AdminAsigna")
-  asignaciones_como_tecnico Asignacion[] @relation("TecnicoRecibe")
+  evidencias_subidas      Evidencia[]
+  acciones_historial      HistorialTicket[]
+  comentarios             ComentarioTicket[]
+  validaciones_realizadas ValidacionCierre[]
 
-  validaciones_reportante ValidacionCierre[] @relation("ReportanteValida")
-  validaciones_admin ValidacionCierre[] @relation("AdminValida")
-
-  alertas_emitidas AlertaEmergencia[]
+  // Relación N:M — categorías que maneja el usuario (ej: técnico especializado)
+  categorias_usuario      CategoriasUsuario[]
 
   @@map("usuario")
 }
 
-//ticket
-//entidad central del sistema multiples FKs hacia Usuario.
-//NOTA CLAVE: Cuando un modelo tiene multiples relaciones hacia
-//el mismo modelo (Usuario), Prisma exige nombrarlas con @relation("nombre")
+// ── TICKET ────────────────────────────────────────────────────
 model Ticket {
-  id_ticket Int @id @default(autoincrement())
-  titulo String @db.VarChar(200)
-  descripcion String //TEXT en SQL = String sin límite en Prisma
-  estado EstadoTicket @default(Pendiente)
-  prioridad PrioridadTicket
-  tipo_falla TipoFalla
-  modo_emergencia Boolean @default(false)
-  latitud Decimal? @db.Decimal(9, 6)
-  longitud Decimal? @db.Decimal(9, 6)
-  ubicacion_texto String? @db.VarChar(255)
-  fecha_creacion DateTime @default(now())
-  fecha_actualizacion DateTime @updatedAt //equivalente a ON UPDATE NOW()
-  fecha_cierre DateTime? // Nullable
+  id_ticket           Int      @id @default(autoincrement())
+  uuid_ticket         String   @unique @default(uuid()) @db.VarChar(36)
 
-  //FKs hacia Usuario (tres roles distintos)
-  id_reportante Int
-  reportante Usuario @relation("Reportante", fields: [id_reportante], references: [id_usuario])
+  id_estado           Int
+  estado              EstadoTicket    @relation(fields: [id_estado], references: [id_estado])
 
-  id_administrador Int? // Nullable: puede no tener admin aún
-  administrador Usuario? @relation("Administrador", fields: [id_administrador], references: [id_usuario])
+  id_prioridad        Int
+  prioridad           PrioridadTicket @relation(fields: [id_prioridad], references: [id_prioridad])
 
-  id_tecnico Int? // Nullable: puede no tener técnico aún
-  tecnico Usuario? @relation("Tecnico", fields: [id_tecnico], references: [id_usuario])
+  id_creador          Int
+  creador             Usuario  @relation("Creador", fields: [id_creador], references: [id_usuario])
 
-  //relaciones 1:N desde Ticket
-  evidencias Evidencia[]
-  historial_estados HistorialEstado[]
-  asignaciones Asignacion[]
-  alertas AlertaEmergencia[]
 
-  //relacion 1:1 — un ticket tiene UNA validación de cierre
+  titulo              String   @db.VarChar(200)
+  descripcion         String
+  ubicacion_texto     String?  @db.VarChar(255)
+  latitud             Decimal? @db.Decimal(9, 6)
+  longitud            Decimal? @db.Decimal(9, 6)
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+  fecha_cierre        DateTime?
+  fecha_vencimiento_sla DateTime?
+
+  // Relaciones 1:N
+  evidencias        Evidencia[]
+  historial         HistorialTicket[]
+  comentarios       ComentarioTicket[]
+  asignaciones      AsignacionTicket[]
   validacion_cierre ValidacionCierre?
+
+  // Relación N:M — categorías del ticket
+  categorias_ticket CategoriasTicket[]
 
   @@map("ticket")
 }
 
-//evidencia
+// ─────────────────────────────────────────────────────────────
+// TABLAS INTERMEDIAS (N:M)
+// ─────────────────────────────────────────────────────────────
+
+// ── CATEGORIAS_TICKET ─────────────────────────────────────────
+// Tabla intermedia: un ticket puede tener varias categorías
+// y una categoría puede estar en varios tickets.
+model CategoriasTicket {
+  id_categorias_ticket Int @id @default(autoincrement())
+
+  id_categoria Int
+  categoria    Categoria @relation(fields: [id_categoria], references: [id_categoria])
+
+  id_ticket    Int
+  ticket       Ticket    @relation(fields: [id_ticket], references: [id_ticket])
+
+  // Evita duplicar la misma categoría en el mismo ticket
+  @@unique([id_categoria, id_ticket])
+  @@map("categorias_ticket")
+}
+
+// ── CATEGORIAS_USUARIO ────────────────────────────────────────
+// Tabla intermedia: un usuario (técnico) puede manejar varias
+// categorías y una categoría puede tener varios usuarios.
+model CategoriasUsuario {
+  id_categorias_usuario Int @id @default(autoincrement())
+
+  id_categoria Int
+  categoria    Categoria @relation(fields: [id_categoria], references: [id_categoria])
+
+  id_usuario   Int
+  usuario      Usuario   @relation(fields: [id_usuario], references: [id_usuario])
+
+  @@unique([id_categoria, id_usuario])
+  @@map("categorias_usuario")
+}
+
+// ─────────────────────────────────────────────────────────────
+// TABLAS ASOCIADAS AL TICKET
+// ─────────────────────────────────────────────────────────────
+
+// ── EVIDENCIA ─────────────────────────────────────────────────
+// tipo_evidencia ahora es un ENUM (antes era VARCHAR)
 model Evidencia {
-  id_evidencia Int @id @default(autoincrement())
-  url_archivo String @db.VarChar(500)
-  tipo_archivo String @db.VarChar(20) // Podría ser TipoArchivo enum si se desea
-  nombre_archivo String @db.VarChar(255)
-  fecha_subida DateTime @default(now())
+  id_evidencia   Int           @id @default(autoincrement())
+  uuid_evidencia String        @unique @default(uuid()) @db.VarChar(36)
 
-  id_ticket Int
-  ticket Ticket @relation(fields: [id_ticket], references: [id_ticket])
+  id_ticket      Int
+  ticket         Ticket        @relation(fields: [id_ticket], references: [id_ticket])
 
-  id_usuario Int
-  usuario Usuario @relation(fields: [id_usuario], references: [id_usuario])
+  id_usuario     Int
+  usuario        Usuario       @relation(fields: [id_usuario], references: [id_usuario])
+
+  url_archivo    String        @db.VarChar(500)
+  tipo_evidencia TipoEvidencia
+  fecha_subida   DateTime      @default(now())
 
   @@map("evidencia")
 }
 
-//asignacion
-model Asignacion {
-  id_asignacion Int @id @default(autoincrement())
-  fecha_asignacion DateTime @default(now())
-  notas String?//TEXT nullable
+// ── HISTORIAL_TICKET ──────────────────────────────────────────
+model HistorialTicket {
+  id_historial_ticket   Int      @id @default(autoincrement())
+  uuid_historial_ticket String   @unique @default(uuid()) @db.VarChar(36)
 
-  id_ticket Int
-  ticket Ticket @relation(fields: [id_ticket], references: [id_ticket])
+  id_ticket             Int
+  ticket                Ticket   @relation(fields: [id_ticket], references: [id_ticket])
 
-  id_tecnico Int
-  tecnico Usuario @relation("TecnicoRecibe", fields: [id_tecnico], references: [id_usuario])
+  id_usuario_accion     Int
+  usuario_accion        Usuario  @relation(fields: [id_usuario_accion], references: [id_usuario])
 
-  id_administrador Int
-  administrador Usuario @relation("AdminAsigna", fields: [id_administrador], references: [id_usuario])
+  accion          String   @db.VarChar(100)
+  valor_anterior  String?
+  valor_nuevo     String?
+  fecha_cambio    DateTime @default(now())
 
-  @@map("asignacion")
+  @@map("historial_ticket")
 }
 
-//historial estado
-model HistorialEstado {
-  id_historial Int @id @default(autoincrement())
-  estado_anterior EstadoTicket
-  estado_nuevo EstadoTicket
-  comentario String?
-  fecha_cambio DateTime @default(now())
+// ── COMENTARIO_TICKET ─────────────────────────────────────────
+model ComentarioTicket {
+  id_comentario_ticket   Int      @id @default(autoincrement())
+  uuid_comentario_ticket String   @unique @default(uuid()) @db.VarChar(36)
 
-  id_ticket Int
-  ticket Ticket @relation(fields: [id_ticket], references: [id_ticket])
+  id_ticket              Int
+  ticket                 Ticket   @relation(fields: [id_ticket], references: [id_ticket])
 
-  id_usuario Int
-  usuario Usuario @relation(fields: [id_usuario], references: [id_usuario])
+  id_usuario             Int
+  usuario                Usuario  @relation(fields: [id_usuario], references: [id_usuario])
 
-  @@map("historial_estado")
+  texto_comentario       String
+  fecha_comentario       DateTime @default(now())
+
+  @@map("comentario_ticket")
 }
 
-//validacion cierre
-//relacion 1:1 con Ticket — el @unique en id_ticket lo garantiza
+// ── ASIGNACION_TICKET ─────────────────────────────────────────
+model AsignacionTicket {
+  id_asignacion_ticket   Int      @id @default(autoincrement())
+  uuid_asignacion_ticket String   @unique @default(uuid()) @db.VarChar(36)
+
+  id_ticket              Int
+  ticket                 Ticket   @relation(fields: [id_ticket], references: [id_ticket])
+
+  id_tecnico             Int
+  tecnico                Usuario  @relation(fields: [id_tecnico], references: [id_usuario])
+
+  fecha_asignacion       DateTime @default(now())
+  estado_asignacion      String   @db.VarChar(50)
+
+  @@map("asignacion_ticket")
+}
+
+// ── VALIDACION_CIERRE ─────────────────────────────────────────
 model ValidacionCierre {
-  id_validacion Int @id @default(autoincrement())
-  aprobado_reportante Boolean @default(false)
-  aprobado_admin Boolean @default(false)
-  comentario_reportante String?
-  comentario_admin String?
-  fecha_validacion DateTime @default(now())
+  id_validacion          Int      @id @default(autoincrement())
+  uuid_validacion_cierre String   @unique @default(uuid()) @db.VarChar(36)
 
-  //@unique convierte esta FK en una relación 1:1
-  id_ticket Int @unique
-  ticket Ticket @relation(fields: [id_ticket], references: [id_ticket])
+  id_ticket             Int      @unique
+  ticket                Ticket   @relation(fields: [id_ticket], references: [id_ticket])
 
-  id_reportante Int
-  reportante Usuario @relation("ReportanteValida", fields: [id_reportante], references: [id_usuario])
+  id_usuario_validador  Int
+  usuario_validador     Usuario  @relation(fields: [id_usuario_validador], references: [id_usuario])
 
-  id_administrador Int
-  administrador Usuario @relation("AdminValida", fields: [id_administrador], references: [id_usuario])
+  es_aprobado           Boolean  @default(false)
+  comentario_cierre     String?
+  fecha_validacion      DateTime @default(now())
 
   @@map("validacion_cierre")
-}
-
-//alerta emergencia
-//vinculada al modo_emergencia del Ticket
-model AlertaEmergencia {
-  id_alerta Int @id @default(autoincrement())
-  mensaje String // TEXT NOT NULL
-  nivel_criticidad NivelCriticidad
-  activa Boolean @default(true)
-  fecha_emision DateTime @default(now())
-  fecha_resolucion DateTime? // Nullable
-
-  id_ticket Int
-  ticket Ticket @relation(fields: [id_ticket], references: [id_ticket])
-
-  id_administrador Int
-  administrador Usuario @relation(fields: [id_administrador], references: [id_usuario])
-
-  @@map("alerta_emergencia")
-}
-
-//metrica
-//tabla independiente para KPIs
-//sin FKs — almacena snapshots de metricas calculadas
-model Metrica {
-  id_metrica Int @id @default(autoincrement())
-  tipo_metrica String @db.VarChar(80)
-  valor Decimal @db.Decimal(10, 4)
-  unidad String? @db.VarChar(30)
-  periodo String @db.VarChar(20)
-  fecha_calculo DateTime @default(now())
-
-  @@map("metrica")
 }

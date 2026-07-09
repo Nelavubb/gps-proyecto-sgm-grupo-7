@@ -1,0 +1,30 @@
+import { useMutation } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { authService } from '../services/authService';
+import { useAuthStore } from '../store/authStore';
+import type { ApiError, LoginCredentials } from '../types/auth';
+import type { AxiosError } from 'axios';
+
+export function extractErrorMessage(err: unknown): string {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const axiosErr = err as AxiosError<ApiError>;
+    const msg = axiosErr.response?.data?.message;
+    if (Array.isArray(msg)) return msg[0];
+    if (typeof msg === 'string') return msg;
+  }
+  return 'No fue posible iniciar sesión. Intente nuevamente.';
+}
+
+export function useLogin() {
+  const navigate = useNavigate();
+  const setUser = useAuthStore((s) => s.setUser);
+
+  return useMutation({
+    mutationFn: (credentials: LoginCredentials) =>
+      authService.login(credentials),
+    onSuccess: (data) => {
+      setUser(data.user);
+      navigate('/dashboard', { replace: true });
+    },
+  });
+}
