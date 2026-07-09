@@ -116,7 +116,7 @@ export default function SettingsPage() {
         {!isEditing && (
           <button
             onClick={startEdit}
-            className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
+            className="flex items-center gap-2 rounded bg-emerald-700 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-emerald-800"
           >
             <Icon name="edit" className="h-4 w-4" />
             Editar Perfil
@@ -277,7 +277,7 @@ export default function SettingsPage() {
             <button
               onClick={handleSave}
               disabled={isUpdating}
-              className="flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="flex items-center gap-2 rounded bg-emerald-700 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-emerald-800 disabled:opacity-50"
             >
               {isUpdating && <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
               Guardar Cambios
@@ -328,7 +328,7 @@ export default function SettingsPage() {
               <button
                 onClick={handleVerify}
                 disabled={pin.length !== 6 || isVerifying}
-                className="flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="flex items-center gap-2 rounded bg-emerald-700 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-emerald-800 disabled:opacity-50"
               >
                 {isVerifying && <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
                 Verificar

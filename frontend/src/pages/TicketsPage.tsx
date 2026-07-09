@@ -177,9 +177,10 @@ export default function TicketsPage() {
             <Link
               to="/tickets/nuevo"
               state={{ from: '/tickets' }}
-              className="inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 transition-colors"
+              className="flex items-center gap-2 rounded bg-emerald-700 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-emerald-800"
             >
-              + Crear Nuevo Ticket
+              <Icon name="ticket" className="h-4 w-4" />
+              Crear Nuevo Ticket
             </Link>
           </div>
         </div>
@@ -386,11 +387,24 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
     PRIORIDAD_BADGE[ticket.prioridad.nombre_prioridad.toUpperCase()] ??
     FALLBACK_BADGE;
 
+  const slaInfo = getTimeRemaining(ticket.fecha_vencimiento_sla);
+  const isCritica = ticket.prioridad.nombre_prioridad.toUpperCase() === 'CRITICA';
+  const isPendiente = ticket.estado.nombre_estado.toUpperCase() === 'PENDIENTE' || ticket.prioridad.nombre_prioridad.toUpperCase() === 'PENDIENTE';
+  const showSla = !isPendiente && ticket.estado.nombre_estado !== 'Finalizado' && ticket.estado.nombre_estado !== 'Por_Validar';
+
   return (
     <Link 
       to={`/tickets/${ticket.uuid_ticket}`}
-      className="flex flex-col rounded-lg border border-stone-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+      className={`flex flex-col rounded-lg border bg-white p-5 shadow-sm transition-shadow hover:shadow-md ${
+        isCritica && showSla 
+          ? 'border-red-400 shadow-[0_0_8px_rgba(239,68,68,0.5)] relative overflow-hidden' 
+          : 'border-stone-200'
+      }`}
     >
+      {isCritica && showSla && (
+        <div className="absolute top-0 right-0 left-0 h-1 bg-red-500 animate-pulse" />
+      )}
+      
       {/* Badges: estado + prioridad */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
@@ -428,13 +442,24 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
         </div>
       )}
 
-      {/* Ubicación */}
-      {ticket.ubicacion_texto && (
-        <div className="mt-3 flex items-center gap-1 text-xs text-stone-400">
-          <Icon name="factory" className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{ticket.ubicacion_texto}</span>
-        </div>
-      )}
+      {/* Ubicación y SLA */}
+      <div className="mt-3 space-y-1.5">
+        {ticket.ubicacion_texto && (
+          <div className="flex items-center gap-1 text-xs text-stone-400">
+            <Icon name="factory" className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{ticket.ubicacion_texto}</span>
+          </div>
+        )}
+        
+        {showSla && ticket.fecha_vencimiento_sla && (
+          <div className={`flex items-center gap-1 text-xs ${slaInfo.colorClass}`}>
+            <Icon name="clock" className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              {slaInfo.text} <span className="font-normal text-stone-400">({slaInfo.exactDate})</span>
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* Footer: creador + fecha */}
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
