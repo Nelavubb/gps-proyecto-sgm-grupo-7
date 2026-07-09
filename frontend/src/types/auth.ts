@@ -51,6 +51,25 @@ export interface ResendCodeResponse {
   message: string;
 }
 
+export interface RequestResetPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  codigo: string;
+  nuevaContrasena: string;
+}
+
+export interface ChangePasswordRequest {
+  contrasenaActual: string;
+  nuevaContrasena: string;
+}
+
+export interface BasicMessageResponse {
+  message: string;
+}
+
 export interface ApiError {
   statusCode: number;
   message: string | string[];

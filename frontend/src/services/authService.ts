@@ -9,6 +9,10 @@ import type {
   User,
   VerifyEmailRequest,
   VerifyEmailResponse,
+  RequestResetPasswordRequest,
+  ResetPasswordRequest,
+  ChangePasswordRequest,
+  BasicMessageResponse,
 } from '../types/auth';
 
 export const authService = {
@@ -51,6 +55,36 @@ export const authService = {
   ): Promise<ResendCodeResponse> {
     const { data } = await api.post<ResendCodeResponse>(
       '/auth/resend-code',
+      request,
+    );
+    return data;
+  },
+
+  async requestPasswordReset(
+    request: RequestResetPasswordRequest,
+  ): Promise<BasicMessageResponse> {
+    const { data } = await api.post<BasicMessageResponse>(
+      '/auth/request-reset-password',
+      request,
+    );
+    return data;
+  },
+
+  async resetPassword(
+    request: ResetPasswordRequest,
+  ): Promise<BasicMessageResponse> {
+    const { data } = await api.post<BasicMessageResponse>(
+      '/auth/reset-password',
+      request,
+    );
+    return data;
+  },
+
+  async changePassword(
+    request: ChangePasswordRequest,
+  ): Promise<BasicMessageResponse> {
+    const { data } = await api.post<BasicMessageResponse>(
+      '/auth/change-password',
       request,
     );
     return data;
