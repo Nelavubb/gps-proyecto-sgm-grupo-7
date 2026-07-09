@@ -11,6 +11,9 @@ import { MailService } from '../mail/mail.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterUserDto } from './dto/register-user.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { RequestResetPasswordDto } from './dto/request-reset-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import type { RegisterUserResponse } from './auth.types';
 
 @Injectable()
@@ -260,5 +263,93 @@ export class AuthService {
         role: user.rol.nombre_rol,
       },
     };
+  }
+
+  async requestPasswordReset(dto: RequestResetPasswordDto): Promise<{ message: string }> {
+    const user = await this.prisma.db.usuario.findUnique({
+      where: { email: dto.email },
+    });
+
+    if (!user) {
+      // Devolver mensaje genérico por seguridad
+      return { message: 'Si el correo existe, se ha enviado un código de recuperación.' };
+    }
+
+    const codigo = this.generateVerificationCode();
+    const expiracion = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.prisma.db.usuario.update({
+      where: { email: dto.email },
+      data: {
+        codigo_recuperacion: codigo,
+        codigo_recuperacion_expira: expiracion,
+      },
+    });
+
+    await this.mailService.sendPasswordResetCode(dto.email, user.nombre, codigo);
+
+    return { message: 'Si el correo existe, se ha enviado un código de recuperación.' };
+  }
+
+  async resetPassword(dto: ResetPasswordDto): Promise<{ message: string }> {
+    const user = await this.prisma.db.usuario.findUnique({
+      where: { email: dto.email },
+    });
+
+    if (!user) {
+      throw new BadRequestException('El código o el correo son incorrectos.');
+    }
+
+    if (!user.codigo_recuperacion || !user.codigo_recuperacion_expira) {
+      throw new BadRequestException('No hay un código de recuperación activo.');
+    }
+
+    if (new Date() > user.codigo_recuperacion_expira) {
+      throw new BadRequestException('El código de recuperación ha expirado.');
+    }
+
+    if (user.codigo_recuperacion !== dto.codigo) {
+      throw new BadRequestException('El código de recuperación es incorrecto.');
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.nuevaContrasena, 10);
+
+    await this.prisma.db.usuario.update({
+      where: { email: dto.email },
+      data: {
+        password_hash: hashedPassword,
+        codigo_recuperacion: null,
+        codigo_recuperacion_expira: null,
+      },
+    });
+
+    return { message: 'Tu contraseña ha sido restablecida exitosamente.' };
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto): Promise<{ message: string }> {
+    const user = await this.prisma.db.usuario.findUnique({
+      where: { id_usuario: userId },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Usuario no encontrado.');
+    }
+
+    const isPasswordValid = await bcrypt.compare(dto.contrasenaActual, user.password_hash);
+
+    if (!isPasswordValid) {
+      throw new BadRequestException('La contraseña actual es incorrecta.');
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.nuevaContrasena, 10);
+
+    await this.prisma.db.usuario.update({
+      where: { id_usuario: userId },
+      data: {
+        password_hash: hashedPassword,
+      },
+    });
+
+    return { message: 'Contraseña actualizada exitosamente.' };
   }
 }

@@ -345,6 +345,17 @@ export class TicketsService {
         },
       });
 
+      // Registrar también el cambio de estado en el historial
+      await tx.historialTicket.create({
+        data: {
+          id_ticket: idTicket,
+          id_usuario_accion: adminUserId,
+          accion: 'CAMBIO_ESTADO',
+          valor_anterior: ticketActual.estado.nombre_estado,
+          valor_nuevo: 'Asignado',
+        },
+      });
+
       return asignacion;
     });
   }

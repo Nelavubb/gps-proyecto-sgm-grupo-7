@@ -107,15 +107,22 @@ export default function LoginPage() {
               {...register('email')}
               error={errors.email?.message}
             />
-            <Input
-              label="Contraseña"
-              iconName="lock"
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              {...register('password')}
-              error={errors.password?.message}
-            />
+            <div>
+              <Input
+                label="Contraseña"
+                iconName="lock"
+                type="password"
+                autoComplete="current-password"
+                placeholder="••••••••"
+                {...register('password')}
+                error={errors.password?.message}
+              />
+              <div className="mt-2 flex justify-end">
+                <Link to="/forgot-password" className="text-xs font-semibold text-emerald-700 transition-colors hover:text-emerald-800">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+            </div>
 
             {serverError && (
               <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">

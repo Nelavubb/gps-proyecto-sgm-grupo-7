@@ -104,6 +104,8 @@ model Usuario {
   email_pendiente   String?  @db.VarChar(150)
   codigo_verificacion String? @db.VarChar(6)
   codigo_verificacion_expira DateTime?
+  codigo_recuperacion String? @db.VarChar(6)
+  codigo_recuperacion_expira DateTime?
   fecha_registro    DateTime @default(now())
   fecha_actualizacion DateTime @updatedAt
 
