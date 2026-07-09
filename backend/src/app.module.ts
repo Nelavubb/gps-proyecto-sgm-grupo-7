@@ -6,6 +6,7 @@ import { UuidResolverModule } from './common/helpers/uuid-resolver.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { CategoriasModule } from './categorias/categorias.module';
+import { UbicacionesModule } from './ubicaciones/ubicaciones.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { CategoriasModule } from './categorias/categorias.module';
     TicketsModule,
     UsuariosModule,
     CategoriasModule,
+    UbicacionesModule,
   ],
 })
 export class AppModule {}
