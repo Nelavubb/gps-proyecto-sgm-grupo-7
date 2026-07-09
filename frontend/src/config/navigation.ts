@@ -25,6 +25,7 @@ export const MAIN_NAV: NavItem[] = [
   { label: 'Usuarios', path: '/usuarios', icon: 'users', roles: ADMINS },
   { label: 'Técnicos', path: '/technicians', icon: 'wrench', roles: ADMINS },
   { label: 'Reportes', path: '/reports', icon: 'chart', roles: ADMINS },
+  { label: 'Administración', path: '/admin/config', icon: 'settings', roles: ADMINS },
 ];
 
 /** Ítems fijados al pie del menú. */
