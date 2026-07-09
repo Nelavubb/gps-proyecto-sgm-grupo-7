@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTicket, useUpdateTicketStatus, useUpdateTicketPriority, useUpdateTicketCategory, useAssignTecnico } from '../hooks/useTicket';
 import { usePrioridades } from '../hooks/usePrioridades';
 import { useCategorias } from '../hooks/useCategorias';
-import { useTecnicosPorCategoria } from '../hooks/useTecnicosPorCategoria';
+import { useTecnicos } from '../hooks/useTecnicosPorCategoria';
 import { useEstados } from '../hooks/useEstados';
 import { useAuthStore } from '../store/authStore';
 import Icon from '../components/Icon';
@@ -23,11 +23,12 @@ export default function TicketDetailPage() {
 
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   const [selectedPrioridad, setSelectedPrioridad] = useState<number | ''>('');
-  const [selectedCategoria, setSelectedCategoria] = useState<number | ''>('');
-  const [selectedTecnico, setSelectedTecnico] = useState<string>('');
+  const [selectedCategorias, setSelectedCategorias] = useState<number[]>([]);
+  const [selectedTecnicos, setSelectedTecnicos] = useState<string[]>([]);
   const [feedbackModal, setFeedbackModal] = useState<{ show: boolean, message: string, type: 'success' | 'error' }>({ show: false, message: '', type: 'success' });
   const [hasInitializedAdminFields, setHasInitializedAdminFields] = useState(false);
   const [adminValidacionComentario, setAdminValidacionComentario] = useState('');
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
 
   // Evidencias drag & drop
   const [archivos, setArchivos] = useState<File[]>([]);
@@ -104,14 +105,16 @@ export default function TicketDetailPage() {
     if (ticket && isAdmin && !hasInitializedAdminFields) {
       setTimeout(() => {
         if (ticket.prioridad) setSelectedPrioridad(ticket.prioridad.id_prioridad);
-        if (ticket.categorias_ticket && ticket.categorias_ticket.length > 0) {
-          setSelectedCategoria(ticket.categorias_ticket[0].id_categoria);
-        }
-        // Note: Find the active asignacion, or the latest one. We take the first one.
-        const lastAsignacion = ticket.asignaciones?.find(a => a.estado_asignacion === 'Asignado');
-        if (lastAsignacion) {
-          setSelectedTecnico(lastAsignacion.tecnico.uuid_usuario);
-        }
+        // Todas las categorías actuales del ticket
+        setSelectedCategorias(
+          ticket.categorias_ticket?.map(ct => ct.id_categoria) ?? [],
+        );
+        // Todos los técnicos ya asignados (activos) quedan pre-seleccionados
+        setSelectedTecnicos(
+          ticket.asignaciones
+            ?.filter(a => a.estado_asignacion === 'Asignado')
+            .map(a => a.tecnico.uuid_usuario) ?? [],
+        );
         setHasInitializedAdminFields(true);
       }, 0);
     }
@@ -119,8 +122,11 @@ export default function TicketDetailPage() {
 
   const { data: prioridades } = usePrioridades();
   const { data: categorias } = useCategorias();
-  const { data: tecnicosData } = useTecnicosPorCategoria(selectedCategoria ? Number(selectedCategoria) : undefined);
-  const tecnicos = tecnicosData || [];
+  const { data: tecnicosData } = useTecnicos();
+  // Técnicos con AL MENOS UNA especialidad entre las categorías seleccionadas (unión / OR).
+  const tecnicos = (tecnicosData ?? []).filter((t) =>
+    t.categorias.some((c) => selectedCategorias.includes(c.id)),
+  );
 
   const { mutateAsync: updatePriorityAsync, isPending: isUpdatingPriority } = useUpdateTicketPriority();
   const { mutateAsync: updateCategoryAsync, isPending: isUpdatingCategory } = useUpdateTicketCategory();
@@ -135,11 +141,19 @@ export default function TicketDetailPage() {
     if (selectedPrioridad) {
       promises.push(updatePriorityAsync({ uuid, data: { id_prioridad: Number(selectedPrioridad) } }));
     }
-    if (selectedCategoria) {
-      promises.push(updateCategoryAsync({ uuid, data: { ids_categorias: [Number(selectedCategoria)] } }));
+    if (selectedCategorias.length > 0) {
+      promises.push(updateCategoryAsync({ uuid, data: { ids_categorias: selectedCategorias } }));
     }
-    if (selectedTecnico) {
-      promises.push(assignTecnicoAsync({ uuid, data: { uuid_tecnico: selectedTecnico } }));
+    // Solo se asignan técnicos NUEVOS; los ya asignados no se re-asignan (evita duplicados).
+    const yaAsignados = new Set(
+      ticket?.asignaciones
+        ?.filter(a => a.estado_asignacion === 'Asignado')
+        .map(a => a.tecnico.uuid_usuario) ?? [],
+    );
+    for (const uuidTecnico of selectedTecnicos) {
+      if (!yaAsignados.has(uuidTecnico)) {
+        promises.push(assignTecnicoAsync({ uuid, data: { uuid_tecnico: uuidTecnico } }));
+      }
     }
 
     if (promises.length === 0) {
@@ -149,10 +163,8 @@ export default function TicketDetailPage() {
 
     try {
       await Promise.all(promises);
+      setShowAdminPanel(false);
       setFeedbackModal({ show: true, message: 'Los cambios se han guardado correctamente.', type: 'success' });
-      setSelectedPrioridad('');
-      setSelectedCategoria('');
-      setSelectedTecnico('');
     } catch (err) {
       console.error('Error guardando cambios:', err);
       setFeedbackModal({ show: true, message: 'Ocurrió un error al intentar guardar los cambios. Inténtalo de nuevo.', type: 'error' });
@@ -289,13 +301,24 @@ export default function TicketDetailPage() {
     <>
       <div className="min-h-screen bg-stone-100">
         <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-          <button
-            onClick={() => navigate(-1)}
-            className="mb-6 flex items-center text-sm font-medium text-stone-500 hover:text-stone-700"
-          >
-            <Icon name="chevron-left" className="mr-1 h-4 w-4" />
-            Volver
-          </button>
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <button
+              onClick={() => navigate(-1)}
+              className="flex items-center text-sm font-medium text-stone-500 hover:text-stone-700"
+            >
+              <Icon name="chevron-left" className="mr-1 h-4 w-4" />
+              Volver
+            </button>
+            {isAdmin && !isFinalizado && (
+              <button
+                onClick={() => setShowAdminPanel(true)}
+                className="flex items-center gap-2 rounded bg-emerald-700 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-emerald-800"
+              >
+                <Icon name="shield" className="h-4 w-4" />
+                Panel de Administración
+              </button>
+            )}
+          </div>
 
           {isCritica && showSla && (
             <div className="mb-6 overflow-hidden rounded-lg border border-red-400 bg-red-50 p-4 shadow-[0_0_15px_rgba(239,68,68,0.4)] animate-pulse">
@@ -406,84 +429,125 @@ export default function TicketDetailPage() {
             </div>
           </div>
 
-          {/* Panel de Administración */}
-          {isAdmin && !isFinalizado && (
-            <div className="mt-8 overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm">
-              <div className="border-b border-stone-200 px-6 py-4 bg-stone-50">
-                <h2 className="text-lg font-medium text-stone-900">Panel de Administración</h2>
-                <p className="text-sm text-stone-500">Asigna prioridad, categoría y técnico a este ticket.</p>
-              </div>
-              <div className="px-6 py-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                <div>
-                  <label className="block text-sm font-medium text-stone-700">Prioridad</label>
-                  <div className="mt-1">
-                    <select
-                      className="block w-full rounded-md border-stone-300 py-2 px-3 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm"
-                      value={selectedPrioridad}
-                      onChange={e => setSelectedPrioridad(Number(e.target.value))}
-                    >
-                      <option value="">Seleccionar...</option>
-                      {prioridades?.map(p => (
-                        <option key={p.id_prioridad} value={p.id_prioridad}>{p.nombre_prioridad}</option>
-                      ))}
-                    </select>
+          {/* Panel de Administración (modal / pop up) */}
+          {isAdmin && !isFinalizado && showAdminPanel && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+              onClick={() => setShowAdminPanel(false)}
+            >
+              <div
+                className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between border-b border-stone-200 bg-stone-50 px-6 py-4">
+                  <div>
+                    <h2 className="text-lg font-medium text-stone-900">Panel de Administración</h2>
+                    <p className="text-sm text-stone-500">Asigna prioridad, categoría y técnico a este ticket.</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminPanel(false)}
+                    className="text-2xl leading-none text-stone-400 hover:text-stone-600"
+                    aria-label="Cerrar"
+                  >
+                    ×
+                  </button>
                 </div>
+                <div className="px-6 py-6 space-y-6">
 
-                <div>
-                  <label className="block text-sm font-medium text-stone-700">Categoría</label>
-                  <div className="mt-1">
-                    <select
-                      className="block w-full rounded-md border-stone-300 py-2 px-3 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm"
-                      value={selectedCategoria}
-                      onChange={e => {
-                        setSelectedCategoria(Number(e.target.value));
-                        setSelectedTecnico(''); // Reset técnico al cambiar de categoría
-                      }}
-                    >
-                      <option value="">Seleccionar...</option>
-                      {categorias?.map(c => (
-                        <option key={c.id_categoria} value={c.id_categoria}>
-                          {c.nombre_categoria.charAt(0).toUpperCase() + c.nombre_categoria.slice(1).toLowerCase()}
-                        </option>
-                      ))}
-                    </select>
+                  {/* Prioridad (única) */}
+                  <div>
+                    <label className="block text-sm font-medium text-stone-700">Prioridad</label>
+                    <div className="mt-1">
+                      <select
+                        className="block w-full rounded-md border-stone-300 py-2 px-3 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm"
+                        value={selectedPrioridad}
+                        onChange={e => setSelectedPrioridad(Number(e.target.value))}
+                      >
+                        <option value="">Seleccionar...</option>
+                        {prioridades?.map(p => (
+                          <option key={p.id_prioridad} value={p.id_prioridad}>{p.nombre_prioridad}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-stone-700">Asignar Técnico</label>
-                  <div className="mt-1">
-                    <select
-                      className="block w-full rounded-md border-stone-300 py-2 px-3 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm"
-                      value={selectedTecnico}
-                      onChange={e => setSelectedTecnico(e.target.value)}
-                      disabled={!selectedCategoria}
-                    >
-                      <option value="">{selectedCategoria ? 'Seleccionar técnico...' : 'Elige una categoría primero'}</option>
-                      {tecnicos.map(t => (
-                        <option key={t.uuid} value={t.uuid}>{t.nombre} {t.apellido}</option>
-                      ))}
-                    </select>
+                  {/* Categorías (varias) */}
+                  <div>
+                    <label className="block text-sm font-medium text-stone-700">Categorías</label>
+                    <div className="mt-1 grid grid-cols-1 gap-2 rounded-md border border-stone-300 p-3 sm:grid-cols-2">
+                      {categorias?.map(c => {
+                        const checked = selectedCategorias.includes(c.id_categoria);
+                        return (
+                          <label key={c.id_categoria} className="flex cursor-pointer items-center gap-2 text-sm text-stone-700">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setSelectedCategorias(prev =>
+                                  checked
+                                    ? prev.filter(id => id !== c.id_categoria)
+                                    : [...prev, c.id_categoria],
+                                )
+                              }
+                              className="h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                            />
+                            {c.nombre_categoria.charAt(0).toUpperCase() + c.nombre_categoria.slice(1).toLowerCase()}
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
 
-              </div>
-              <div className="border-t border-stone-200 bg-stone-50 px-6 py-4 flex justify-end space-x-3">
-                <Button
-                  onClick={() => navigate(-1)}
-                  className="!bg-white !text-stone-700 !border !border-stone-300 hover:!bg-stone-50"
-                  disabled={isSaving}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  onClick={handleGuardarCambios}
-                  disabled={isSaving || (!selectedPrioridad && !selectedCategoria && !selectedTecnico)}
-                >
-                  {isSaving ? 'Guardando...' : 'Guardar Cambios'}
-                </Button>
+                  {/* Técnicos (varios, filtrados por las categorías elegidas) */}
+                  <div>
+                    <label className="block text-sm font-medium text-stone-700">Asignar Técnicos</label>
+                    {selectedCategorias.length === 0 ? (
+                      <p className="mt-1 text-sm text-stone-400">Elige una o más categorías primero.</p>
+                    ) : tecnicos.length === 0 ? (
+                      <p className="mt-1 text-sm text-stone-400">No hay técnicos con especialidad en las categorías elegidas.</p>
+                    ) : (
+                      <div className="mt-1 grid grid-cols-1 gap-2 rounded-md border border-stone-300 p-3 sm:grid-cols-2">
+                        {tecnicos.map(t => {
+                          const checked = selectedTecnicos.includes(t.uuid);
+                          return (
+                            <label key={t.uuid} className="flex cursor-pointer items-center gap-2 text-sm text-stone-700">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setSelectedTecnicos(prev =>
+                                    checked
+                                      ? prev.filter(u => u !== t.uuid)
+                                      : [...prev, t.uuid],
+                                  )
+                                }
+                                className="h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                              />
+                              {t.nombre} {t.apellido}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                </div>
+                <div className="border-t border-stone-200 bg-stone-50 px-6 py-4 flex justify-end space-x-3">
+                  <Button
+                    onClick={() => setShowAdminPanel(false)}
+                    className="!bg-white !text-stone-700 !border !border-stone-300 hover:!bg-stone-50"
+                    disabled={isSaving}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    onClick={handleGuardarCambios}
+                    disabled={isSaving || (!selectedPrioridad && selectedCategorias.length === 0 && selectedTecnicos.length === 0)}
+                  >
+                    {isSaving ? 'Guardando...' : 'Guardar Cambios'}
+                  </Button>
+                </div>
               </div>
             </div>
           )}
