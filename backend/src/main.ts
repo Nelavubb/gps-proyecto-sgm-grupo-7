@@ -1,13 +1,24 @@
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
+import {
+  UPLOADS_DIR,
+  UPLOADS_PUBLIC_PREFIX,
+  ensureUploadsDir,
+} from './common/uploads';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.use(cookieParser());
+
+  // Servir las evidencias (fotos/videos) como archivos estáticos en /uploads.
+  // No se ve afectado por el global prefix 'api': /uploads/xxx.jpg cuelga de la raíz.
+  ensureUploadsDir();
+  app.useStaticAssets(UPLOADS_DIR, { prefix: `${UPLOADS_PUBLIC_PREFIX}/` });
 
   app.enableCors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
