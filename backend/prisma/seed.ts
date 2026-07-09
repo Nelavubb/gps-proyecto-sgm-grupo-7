@@ -19,7 +19,10 @@ const DEMO_ROLES = [
     descripcion_rol: 'Personal técnico que resuelve tickets',
   },
   { nombre_rol: 'ADMIN', descripcion_rol: 'Administrador que gestiona flujos' },
-  { nombre_rol: 'SUPERADMIN', descripcion_rol: 'Super administrador con control total' },
+  {
+    nombre_rol: 'SUPERADMIN',
+    descripcion_rol: 'Super administrador con control total',
+  },
 ];
 
 const DEMO_USERS = [
