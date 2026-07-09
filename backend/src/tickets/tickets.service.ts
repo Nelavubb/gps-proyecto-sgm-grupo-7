@@ -144,6 +144,36 @@ export class TicketsService {
             email: true,
           },
         },
+        validacion_cierre: {
+          include: {
+            usuario_validador: {
+              select: {
+                uuid_usuario: true,
+                nombre: true,
+                apellido: true,
+              },
+            },
+          },
+        },
+        asignaciones: {
+          include: {
+            tecnico: {
+              select: {
+                uuid_usuario: true,
+                nombre: true,
+                apellido: true,
+              },
+            },
+          },
+        },
+        historial: {
+          orderBy: { fecha_cambio: 'desc' },
+          include: {
+            usuario_accion: {
+              select: { nombre: true, apellido: true },
+            },
+          },
+        },
       },
     });
   }
