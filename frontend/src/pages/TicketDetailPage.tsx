@@ -23,7 +23,7 @@ export default function TicketDetailPage() {
 
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   const [selectedPrioridad, setSelectedPrioridad] = useState<number | ''>('');
-  const [selectedCategoria, setSelectedCategoria] = useState<number | ''>('');
+  const [selectedCategorias, setSelectedCategorias] = useState<number[]>([]);
   const [selectedTecnico, setSelectedTecnico] = useState<string>('');
   const [feedbackModal, setFeedbackModal] = useState<{ show: boolean, message: string, type: 'success' | 'error' }>({ show: false, message: '', type: 'success' });
   const [hasInitializedAdminFields, setHasInitializedAdminFields] = useState(false);
@@ -105,7 +105,7 @@ export default function TicketDetailPage() {
       setTimeout(() => {
         if (ticket.prioridad) setSelectedPrioridad(ticket.prioridad.id_prioridad);
         if (ticket.categorias_ticket && ticket.categorias_ticket.length > 0) {
-          setSelectedCategoria(ticket.categorias_ticket[0].id_categoria);
+          setSelectedCategorias(ticket.categorias_ticket.map(ct => ct.id_categoria));
         }
         // Note: Find the active asignacion, or the latest one. We take the first one.
         const lastAsignacion = ticket.asignaciones?.find(a => a.estado_asignacion === 'Asignado');
@@ -119,7 +119,7 @@ export default function TicketDetailPage() {
 
   const { data: prioridades } = usePrioridades();
   const { data: categorias } = useCategorias();
-  const { data: tecnicosData } = useTecnicosPorCategoria(selectedCategoria ? Number(selectedCategoria) : undefined);
+  const { data: tecnicosData } = useTecnicosPorCategoria(selectedCategorias.length > 0 ? selectedCategorias[0] : undefined);
   const tecnicos = tecnicosData || [];
 
   const { mutateAsync: updatePriorityAsync, isPending: isUpdatingPriority } = useUpdateTicketPriority();
@@ -135,8 +135,8 @@ export default function TicketDetailPage() {
     if (selectedPrioridad) {
       promises.push(updatePriorityAsync({ uuid, data: { id_prioridad: Number(selectedPrioridad) } }));
     }
-    if (selectedCategoria) {
-      promises.push(updateCategoryAsync({ uuid, data: { ids_categorias: [Number(selectedCategoria)] } }));
+    if (selectedCategorias.length > 0) {
+      promises.push(updateCategoryAsync({ uuid, data: { ids_categorias: selectedCategorias } }));
     }
     if (selectedTecnico) {
       promises.push(assignTecnicoAsync({ uuid, data: { uuid_tecnico: selectedTecnico } }));
@@ -151,7 +151,7 @@ export default function TicketDetailPage() {
       await Promise.all(promises);
       setFeedbackModal({ show: true, message: 'Los cambios se han guardado correctamente.', type: 'success' });
       setSelectedPrioridad('');
-      setSelectedCategoria('');
+      setSelectedCategorias([]);
       setSelectedTecnico('');
     } catch (err) {
       console.error('Error guardando cambios:', err);
@@ -339,7 +339,7 @@ export default function TicketDetailPage() {
                 <div className="space-y-4">
                   <div>
                     <h3 className="text-sm font-medium text-stone-500">Ubicación</h3>
-                    <p className="mt-1 text-sm text-stone-900">{ticket.ubicacion_texto || 'No especificada'}</p>
+                    <p className="mt-1 text-sm text-stone-900">{ticket.ubicacion?.nombre || ticket.ubicacion_texto || 'No especificada'}</p>
                   </div>
 
                   <div>
@@ -411,9 +411,9 @@ export default function TicketDetailPage() {
             <div className="mt-8 overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm">
               <div className="border-b border-stone-200 px-6 py-4 bg-stone-50">
                 <h2 className="text-lg font-medium text-stone-900">Panel de Administración</h2>
-                <p className="text-sm text-stone-500">Asigna prioridad, categoría y técnico a este ticket.</p>
+                <p className="text-sm text-stone-500">Asigna prioridad, categorías y técnico a este ticket.</p>
               </div>
-              <div className="px-6 py-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="px-6 py-6 grid grid-cols-1 gap-6 md:grid-cols-2">
 
                 <div>
                   <label className="block text-sm font-medium text-stone-700">Prioridad</label>
@@ -431,24 +431,30 @@ export default function TicketDetailPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-stone-700">Categoría</label>
-                  <div className="mt-1">
-                    <select
-                      className="block w-full rounded-md border-stone-300 py-2 px-3 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm"
-                      value={selectedCategoria}
-                      onChange={e => {
-                        setSelectedCategoria(Number(e.target.value));
-                        setSelectedTecnico(''); // Reset técnico al cambiar de categoría
-                      }}
-                    >
-                      <option value="">Seleccionar...</option>
-                      {categorias?.map(c => (
-                        <option key={c.id_categoria} value={c.id_categoria}>
-                          {c.nombre_categoria.charAt(0).toUpperCase() + c.nombre_categoria.slice(1).toLowerCase()}
-                        </option>
-                      ))}
-                    </select>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-stone-700">Categorías</label>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {categorias?.map(c => (
+                      <label
+                        key={c.id_categoria}
+                        className="flex cursor-pointer items-center gap-2 text-sm text-stone-700"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedCategorias.includes(c.id_categoria)}
+                          onChange={() => {
+                            setSelectedCategorias(prev =>
+                              prev.includes(c.id_categoria)
+                                ? prev.filter(id => id !== c.id_categoria)
+                                : [...prev, c.id_categoria],
+                            );
+                            setSelectedTecnico('');
+                          }}
+                          className="h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        {c.nombre_categoria.charAt(0).toUpperCase() + c.nombre_categoria.slice(1).toLowerCase()}
+                      </label>
+                    ))}
                   </div>
                 </div>
 
@@ -459,9 +465,9 @@ export default function TicketDetailPage() {
                       className="block w-full rounded-md border-stone-300 py-2 px-3 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm"
                       value={selectedTecnico}
                       onChange={e => setSelectedTecnico(e.target.value)}
-                      disabled={!selectedCategoria}
+                      disabled={selectedCategorias.length === 0}
                     >
-                      <option value="">{selectedCategoria ? 'Seleccionar técnico...' : 'Elige una categoría primero'}</option>
+                      <option value="">{selectedCategorias.length > 0 ? 'Seleccionar técnico...' : 'Elige categorías primero'}</option>
                       {tecnicos.map(t => (
                         <option key={t.uuid} value={t.uuid}>{t.nombre} {t.apellido}</option>
                       ))}
@@ -480,7 +486,7 @@ export default function TicketDetailPage() {
                 </Button>
                 <Button
                   onClick={handleGuardarCambios}
-                  disabled={isSaving || (!selectedPrioridad && !selectedCategoria && !selectedTecnico)}
+                  disabled={isSaving || (!selectedPrioridad && selectedCategorias.length === 0 && !selectedTecnico)}
                 >
                   {isSaving ? 'Guardando...' : 'Guardar Cambios'}
                 </Button>
