@@ -1,7 +1,32 @@
 import { api } from '../lib/axios';
 import type { UsuarioFilters, UsuarioListResponse } from '../types/usuario';
 
+export interface CreateUsuarioPayload {
+  nombre: string;
+  apellido: string;
+  email: string;
+  password: string;
+  telefono?: string;
+  id_rol: number;
+  categorias?: string[];
+}
+
+export interface UpdateUsuarioPayload {
+  nombre?: string;
+  apellido?: string;
+  email?: string;
+  password?: string;
+  telefono?: string;
+  id_rol?: number;
+  categorias?: string[];
+}
+
 export const usuarioService = {
+  async createUsuario(payload: CreateUsuarioPayload) {
+    const { data } = await api.post('/usuarios', payload);
+    return data;
+  },
+
   async getUsuarios(filters: UsuarioFilters = {}): Promise<UsuarioListResponse> {
     const params: Record<string, string> = {};
 
@@ -16,7 +41,7 @@ export const usuarioService = {
     return data;
   },
 
-  async updateUsuario(uuid: string, payload: { id_rol?: number; categorias?: string[] }) {
+  async updateUsuario(uuid: string, payload: UpdateUsuarioPayload) {
     const { data } = await api.patch(`/usuarios/${uuid}`, payload);
     return data;
   },

@@ -209,6 +209,11 @@ export default function TicketDetailPage() {
   const tecnicoValidacionHistory = ticket?.historial?.find(h => h.accion === 'CAMBIO_ESTADO' && h.valor_nuevo?.includes('Por_Validar'));
   const tecnicoExplicacion = tecnicoValidacionHistory?.valor_nuevo?.split('- Nota: ')[1] || 'El técnico no adjuntó una explicación en el último envío.';
 
+  const isCritica = ticket?.prioridad?.nombre_prioridad?.toUpperCase() === 'CRITICA';
+  const isPendiente = ticket?.estado?.nombre_estado?.toUpperCase() === 'PENDIENTE' || ticket?.prioridad?.nombre_prioridad?.toUpperCase() === 'PENDIENTE';
+  const showSla = !isPendiente && ticket?.estado?.nombre_estado !== 'Finalizado' && ticket?.estado?.nombre_estado !== 'Por_Validar';
+  const slaInfo = getTimeRemaining(ticket?.fecha_vencimiento_sla || null);
+
   return (
     <>
       <div className="min-h-screen bg-stone-100">
@@ -220,6 +225,20 @@ export default function TicketDetailPage() {
             <Icon name="chevron-left" className="mr-1 h-4 w-4" />
             Volver
           </button>
+
+          {isCritica && showSla && (
+            <div className="mb-6 overflow-hidden rounded-lg border border-red-400 bg-red-50 p-4 shadow-[0_0_15px_rgba(239,68,68,0.4)] animate-pulse">
+              <div className="flex items-center">
+                <Icon name="alert-triangle" className="h-6 w-6 text-red-600 mr-3" />
+                <div>
+                  <h3 className="text-sm font-bold text-red-800">MODO EMERGENCIA ACTIVO</h3>
+                  <p className="text-sm text-red-700 mt-1">
+                    Este ticket tiene un SLA crítico de 2 horas. Requiere atención inmediata.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm">
             {/* Header del Ticket */}
@@ -256,6 +275,18 @@ export default function TicketDetailPage() {
                     <h3 className="text-sm font-medium text-stone-500">Prioridad</h3>
                     <p className="mt-1 text-sm text-stone-900">{ticket.prioridad.nombre_prioridad}</p>
                   </div>
+
+                  {showSla && ticket.fecha_vencimiento_sla && (
+                    <div>
+                      <h3 className="text-sm font-medium text-stone-500">Vencimiento SLA</h3>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <Icon name="clock" className={`h-4 w-4 ${slaInfo.colorClass}`} />
+                        <span className={`text-sm ${slaInfo.colorClass}`}>
+                          {slaInfo.text} <span className="font-normal text-stone-500">({slaInfo.exactDate})</span>
+                        </span>
+                      </div>
+                    </div>
+                  )}
 
                   <div>
                     <h3 className="text-sm font-medium text-stone-500">Categorías</h3>

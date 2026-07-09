@@ -1,9 +1,18 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { useUsuarios, useUpdateUsuario, useToggleActivo } from '../hooks/useUsuarios';
+import { useState, useMemo, useEffect } from 'react';
+import {
+  useUsuarios,
+  useUpdateUsuario,
+  useToggleActivo,
+  useCreateUsuario,
+} from '../hooks/useUsuarios';
 import { useCategorias } from '../hooks/useCategorias';
 import { useAuthStore } from '../store/authStore';
 import Icon from '../components/Icon';
+import Modal from '../components/Modal';
+import UserForm from '../components/UserForm';
 import type { UsuarioFilters, UsuarioListItem } from '../types/usuario';
+import type { CreateUserFormValues, EditUserFormValues } from '../schemas/user.schema';
+import type { CreateUsuarioPayload, UpdateUsuarioPayload } from '../services/usuarioService';
 
 /* ─── Mapas de roles ──────────────────────────────────────── */
 const ROLE_OPTIONS: { label: string; value: number | undefined }[] = [
@@ -65,7 +74,9 @@ function SkeletonRow() {
 /* ─── Main Page ───────────────────────────────────────────── */
 export default function AdminUserManagementPage() {
   const currentUser = useAuthStore((s) => s.user);
-  const currentUserRoleValue = currentUser ? ROLE_VALUES[currentUser.role?.toUpperCase()] || 1 : 1;
+  const currentUserRoleValue = currentUser
+    ? ROLE_VALUES[currentUser.role?.toUpperCase()] || 1
+    : 1;
 
   /* --- Filter state --- */
   const [searchInput, setSearchInput] = useState('');
@@ -77,6 +88,16 @@ export default function AdminUserManagementPage() {
   const [selectedCategoria, setSelectedCategoria] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
+
+  /* --- Modal state --- */
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editUser, setEditUser] = useState<UsuarioListItem | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  /* --- Mutations --- */
+  const createMutation = useCreateUsuario();
+  const updateMutation = useUpdateUsuario();
+  const { mutate: toggleActivo } = useToggleActivo();
 
   /* Debounce the search input */
   useEffect(() => {
@@ -125,7 +146,9 @@ export default function AdminUserManagementPage() {
   }, [categoriasData]);
 
   /* --- Pagination helpers --- */
-  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+  const totalPages = data
+    ? Math.max(1, Math.ceil(data.total / data.limit))
+    : 1;
 
   const hasActiveFilters =
     debouncedSearch ||
@@ -142,12 +165,61 @@ export default function AdminUserManagementPage() {
     setPage(1);
   }
 
+  /* --- Create handler --- */
+  function handleCreate(values: CreateUserFormValues | EditUserFormValues) {
+    setServerError(null);
+    const payload: CreateUsuarioPayload = {
+      nombre: values.nombre,
+      apellido: values.apellido,
+      email: values.email,
+      password: values.password,
+      telefono: values.telefono || undefined,
+      id_rol: values.id_rol,
+      categorias: values.categorias?.length ? values.categorias : undefined,
+    };
+    createMutation.mutate(payload, {
+      onSuccess: () => setCreateModalOpen(false),
+      onError: (err) => setServerError(extractErrorMessage(err)),
+    });
+  }
+
+  /* --- Edit handler --- */
+  function handleEdit(values: CreateUserFormValues | EditUserFormValues) {
+    if (!editUser) return;
+    setServerError(null);
+    const v = values as EditUserFormValues;
+    const payload: UpdateUsuarioPayload = {
+      nombre: v.nombre,
+      apellido: v.apellido,
+      email: v.email,
+      telefono: v.telefono || undefined,
+      id_rol: v.id_rol,
+      categorias: v.categorias?.length ? v.categorias : [],
+    };
+    if (v.password) payload.password = v.password;
+
+    const activoChanged = v.activo !== editUser.activo;
+
+    updateMutation.mutate(
+      { uuid: editUser.uuid, payload },
+      {
+        onSuccess: () => {
+          if (activoChanged) {
+            toggleActivo({ uuid: editUser.uuid, activo: v.activo });
+          }
+          setEditUser(null);
+        },
+        onError: (err) => setServerError(extractErrorMessage(err)),
+      },
+    );
+  }
+
   /* ─────────────────────────────────────────────────────────── */
   return (
     <div className="min-h-screen bg-stone-100">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* ── Header ──────────────────────────────────────────── */}
-        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-700 text-white">
@@ -163,6 +235,18 @@ export default function AdminUserManagementPage() {
                 : 'Cargando...'}
             </p>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setServerError(null);
+              setCreateModalOpen(true);
+            }}
+            className="flex items-center gap-2 rounded bg-emerald-700 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-emerald-800"
+          >
+            <Icon name="user" className="h-4 w-4" />
+            Crear usuario
+          </button>
         </div>
 
         {/* ── Filters ─────────────────────────────────────────── */}
@@ -333,7 +417,15 @@ export default function AdminUserManagementPage() {
                 {!isLoading &&
                   !isError &&
                   filteredData.map((user) => (
-                    <UserRow key={user.uuid} user={user} currentUserRoleValue={currentUserRoleValue} allCategories={allCategories} />
+                    <UserRow
+                      key={user.uuid}
+                      user={user}
+                      currentUserRoleValue={currentUserRoleValue}
+                      onEdit={() => {
+                        setServerError(null);
+                        setEditUser(user);
+                      }}
+                    />
                   ))}
               </tbody>
             </table>
@@ -392,64 +484,65 @@ export default function AdminUserManagementPage() {
           )}
         </div>
       </div>
+
+      {/* ── Create Modal ──────────────────────────────────────── */}
+      <Modal
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        title="Crear usuario"
+      >
+        <UserForm
+          mode="create"
+          currentUserRoleValue={currentUserRoleValue}
+          allCategories={allCategories}
+          onSubmit={handleCreate}
+          onCancel={() => setCreateModalOpen(false)}
+          isPending={createMutation.isPending}
+          serverError={serverError}
+        />
+      </Modal>
+
+      {/* ── Edit Modal ────────────────────────────────────────── */}
+      <Modal
+        open={editUser !== null}
+        onClose={() => setEditUser(null)}
+        title="Editar usuario"
+      >
+        {editUser && (
+          <UserForm
+            mode="edit"
+            currentUserRoleValue={currentUserRoleValue}
+            allCategories={allCategories}
+            initialData={editUser}
+            onSubmit={handleEdit}
+            onCancel={() => setEditUser(null)}
+            isPending={updateMutation.isPending}
+            serverError={serverError}
+          />
+        )}
+      </Modal>
     </div>
   );
 }
 
 /* ─── Row component ──────────────────────────────────────── */
-function UserRow({ user, currentUserRoleValue, allCategories }: { user: UsuarioListItem; currentUserRoleValue: number; allCategories: string[] }) {
-  const [isEditing, setIsEditing] = useState(false);
-  const rowRef = useRef<HTMLTableRowElement>(null);
-
-  const [editRol, setEditRol] = useState<number>(user.rol.id_rol);
-  const [editActivo, setEditActivo] = useState<boolean>(user.activo);
-  const [editCategorias, setEditCategorias] = useState<string>(user.categorias.map((c) => c.nombre).join(', '));
-
-  const { mutate: updateUsuario, isPending: isUpdating } = useUpdateUsuario();
-  const { mutate: toggleActivo, isPending: isToggling } = useToggleActivo();
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (isEditing && rowRef.current && !rowRef.current.contains(event.target as Node)) {
-        setIsEditing(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isEditing]);
-
-  const handleSave = () => {
-    const isRoleChanged = editRol !== user.rol.id_rol;
-    const currentCats = user.categorias.map(c => c.nombre.trim().toLowerCase()).sort().join(',');
-    const newCatsArray = editRol === 2 ? editCategorias.split(',').map(c => c.trim().toLowerCase()).filter(Boolean) : [];
-    const isCatsChanged = newCatsArray.slice().sort().join(',') !== currentCats;
-    const isActivoChanged = editActivo !== user.activo;
-
-    if (isRoleChanged || isCatsChanged) {
-      updateUsuario({ 
-        uuid: user.uuid, 
-        payload: { 
-          ...(isRoleChanged && { id_rol: editRol }), 
-          ...(isCatsChanged && { categorias: newCatsArray }) 
-        } 
-      });
-    }
-
-    if (isActivoChanged) {
-      toggleActivo({ uuid: user.uuid, activo: editActivo });
-    }
-
-    setIsEditing(false);
-  };
-
-  const rolBadge = ROLE_BADGE[user.rol.nombre_rol?.toUpperCase()] ?? ROLE_BADGE.USUARIO;
-  const userRoleValue = ROLE_VALUES[user.rol.nombre_rol?.toUpperCase()] || 1;
+function UserRow({
+  user,
+  currentUserRoleValue,
+  onEdit,
+}: {
+  user: UsuarioListItem;
+  currentUserRoleValue: number;
+  onEdit: () => void;
+}) {
+  const rolBadge =
+    ROLE_BADGE[user.rol.nombre_rol?.toUpperCase()] ?? ROLE_BADGE.USUARIO;
+  const userRoleValue =
+    ROLE_VALUES[user.rol.nombre_rol?.toUpperCase()] || 1;
   const canEdit = currentUserRoleValue > userRoleValue;
 
-  const rowClasses = `transition-colors ${isEditing ? 'bg-emerald-50 ring-2 ring-emerald-500/20 z-10 relative' : 'hover:bg-emerald-50/40'}`;
-
   return (
-    <tr ref={rowRef} className={rowClasses}>
+    <tr className="transition-colors hover:bg-emerald-50/40">
       {/* Nombre */}
       <td className="whitespace-nowrap px-5 py-4">
         <p className="font-medium text-stone-900">
@@ -459,7 +552,11 @@ function UserRow({ user, currentUserRoleValue, allCategories }: { user: UsuarioL
 
       {/* Teléfono */}
       <td className="whitespace-nowrap px-5 py-4 text-sm text-stone-600">
-        {user.telefono ? user.telefono : <span className="text-xs italic text-stone-300">—</span>}
+        {user.telefono ? (
+          user.telefono
+        ) : (
+          <span className="text-xs italic text-stone-300">—</span>
+        )}
       </td>
 
       {/* Correo */}
@@ -469,49 +566,22 @@ function UserRow({ user, currentUserRoleValue, allCategories }: { user: UsuarioL
 
       {/* Rol */}
       <td className="whitespace-nowrap px-5 py-4">
-        {isEditing ? (
-          <select
-            value={editRol}
-            onChange={(e) => setEditRol(Number(e.target.value))}
-            className="rounded border border-stone-300 px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
-          >
-            {/* Show only roles less than current user role value */}
-            {ROLE_OPTIONS.filter(opt => opt.value !== undefined && opt.value < currentUserRoleValue).map(opt => (
-              <option key={opt.label} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
-        ) : (
-          <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolBadge}`}>
-            {user.rol.nombre_rol}
-          </span>
-        )}
+        <span
+          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolBadge}`}
+        >
+          {user.rol.nombre_rol}
+        </span>
       </td>
 
       {/* Especialidades */}
       <td className="px-5 py-4">
-        {isEditing ? (
-          editRol === 2 ? (
-            <select
-              value={editCategorias}
-              onChange={(e) => setEditCategorias(e.target.value)}
-              className="w-full min-w-[150px] rounded border border-stone-300 px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
-            >
-              <option value="">Ninguna</option>
-              {allCategories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span className="text-xs italic text-stone-300">—</span>
-          )
-        ) : user.rol.nombre_rol?.toUpperCase() === 'TECNICO' && user.categorias.length > 0 ? (
+        {user.rol.nombre_rol?.toUpperCase() === 'TECNICO' &&
+        user.categorias.length > 0 ? (
           <div className="flex flex-wrap gap-1">
             {user.categorias.map((cat) => (
               <span
                 key={cat.id}
-                className="inline-block rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200"
+                className="inline-block rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
               >
                 {cat.nombre}
               </span>
@@ -524,22 +594,13 @@ function UserRow({ user, currentUserRoleValue, allCategories }: { user: UsuarioL
 
       {/* Estado */}
       <td className="whitespace-nowrap px-5 py-4">
-        {isEditing ? (
-          <select
-            value={editActivo ? 'true' : 'false'}
-            onChange={(e) => setEditActivo(e.target.value === 'true')}
-            className="rounded border border-stone-300 px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
-          >
-            <option value="true">Activo</option>
-            <option value="false">Inactivo</option>
-          </select>
-        ) : user.activo ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800 border border-green-200">
+        {user.activo ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">
             <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
             Activo
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-500 border border-stone-200">
+          <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-500">
             <span className="h-1.5 w-1.5 rounded-full bg-stone-400" />
             Inactivo
           </span>
@@ -553,51 +614,30 @@ function UserRow({ user, currentUserRoleValue, allCategories }: { user: UsuarioL
 
       {/* Acciones */}
       <td className="whitespace-nowrap px-5 py-4 text-center text-sm">
-        {isEditing ? (
-          <div className="flex items-center justify-center gap-2">
+        {canEdit && (
+          <div className="flex items-center justify-center">
             <button
               type="button"
-              onClick={() => setIsEditing(false)}
-              className="rounded p-1.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-700 disabled:opacity-50"
-              disabled={isUpdating || isToggling}
-              title="Cancelar"
+              onClick={onEdit}
+              className="rounded p-1.5 text-stone-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
+              title="Editar"
             >
-              <Icon name="x" className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              className="rounded bg-emerald-600 p-1.5 text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
-              disabled={isUpdating || isToggling}
-              title="Guardar"
-            >
-              {(isUpdating || isToggling) ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              ) : (
-                <Icon name="check" className="h-4 w-4" />
-              )}
+              <Icon name="edit" className="h-4 w-4" />
             </button>
           </div>
-        ) : (
-          canEdit && (
-            <div className="flex items-center justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setEditRol(user.rol.id_rol);
-                  setEditActivo(user.activo);
-                  setEditCategorias(user.categorias.map((c) => c.nombre).join(', '));
-                  setIsEditing(true);
-                }}
-                className="rounded p-1.5 text-stone-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
-                title="Editar"
-              >
-                <Icon name="edit" className="h-4 w-4" />
-              </button>
-            </div>
-          )
         )}
       </td>
     </tr>
   );
+}
+
+/* ─── Helpers ─────────────────────────────────────────────── */
+function extractErrorMessage(err: unknown): string {
+  if (err && typeof err === 'object' && 'response' in err) {
+    const response = (err as { response?: { data?: { message?: string | string[] } } }).response;
+    const msg = response?.data?.message;
+    if (Array.isArray(msg)) return msg[0];
+    if (typeof msg === 'string') return msg;
+  }
+  return 'Ocurrió un error inesperado.';
 }
