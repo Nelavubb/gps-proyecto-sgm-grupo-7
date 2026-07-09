@@ -34,12 +34,14 @@ const DEMO_USERS = [
     apellido: 'Ramírez',
     email: 'tecnico@sgm.corp',
     roleName: 'TECNICO',
+    categorias: ['estructural'],
   },
   {
     nombre: 'Ana',
     apellido: 'Torres',
     email: 'admin@sgm.corp',
     roleName: 'ADMIN',
+    categorias: [],
   },
   {
     nombre: 'Super',
@@ -102,7 +104,7 @@ async function main() {
     });
     if (!role) continue;
 
-    await prisma.usuario.upsert({
+    const createdUser = await prisma.usuario.upsert({
       where: { email: userData.email },
       update: {},
       create: {
@@ -114,6 +116,29 @@ async function main() {
         email_verificado: true,
       },
     });
+
+    if (userData.categorias && userData.categorias.length > 0) {
+      for (const catName of userData.categorias) {
+        const cat = await prisma.categoria.findUnique({
+          where: { nombre_categoria: catName },
+        });
+        if (cat) {
+          await prisma.categoriasUsuario.upsert({
+            where: {
+              id_categoria_id_usuario: {
+                id_usuario: createdUser.id_usuario,
+                id_categoria: cat.id_categoria,
+              },
+            },
+            update: {},
+            create: {
+              id_usuario: createdUser.id_usuario,
+              id_categoria: cat.id_categoria,
+            },
+          });
+        }
+      }
+    }
     console.log(`✓ ${userData.roleName}: ${userData.email}`);
   }
 

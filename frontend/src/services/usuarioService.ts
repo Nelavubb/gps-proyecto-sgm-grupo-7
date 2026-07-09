@@ -7,6 +7,7 @@ export const usuarioService = {
 
     if (filters.q) params.q = filters.q;
     if (filters.id_rol !== undefined) params.id_rol = String(filters.id_rol);
+    if (filters.id_categoria !== undefined) params.id_categoria = String(filters.id_categoria);
     if (filters.activo !== undefined) params.activo = String(filters.activo);
     if (filters.page !== undefined) params.page = String(filters.page);
     if (filters.limit !== undefined) params.limit = String(filters.limit);

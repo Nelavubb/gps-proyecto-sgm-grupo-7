@@ -25,6 +25,7 @@ export interface AuthenticatedUser {
 export interface FindAllFilters {
   activo?: boolean;
   id_rol?: number;
+  id_categoria?: number;
   q?: string;
   page?: number;
   limit?: number;
@@ -89,6 +90,7 @@ export class UsuariosService {
           password_hash: hashedPassword,
           telefono: dto.telefono,
           id_rol: dto.id_rol,
+          email_verificado: true,
           categorias_usuario: {
             create: categoriaIds.map((id_categoria) => ({
               id_categoria,
@@ -141,6 +143,11 @@ export class UsuariosService {
     }
     if (filters.id_rol !== undefined) {
       where.id_rol = filters.id_rol;
+    }
+    if (filters.id_categoria !== undefined) {
+      where.categorias_usuario = {
+        some: { id_categoria: filters.id_categoria },
+      };
     }
     if (filters.q) {
       const q = filters.q.trim();
