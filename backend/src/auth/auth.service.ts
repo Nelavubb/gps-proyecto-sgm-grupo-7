@@ -159,7 +159,10 @@ export class AuthService {
         nombre: user.nombre,
         apellido: user.apellido,
         email: user.email,
-        rol: user.id_rol,
+        telefono: user.telefono,
+        activo: user.activo,
+        fecha_registro: user.fecha_registro,
+        role: user.rol.nombre_rol,
       },
     };
   }
