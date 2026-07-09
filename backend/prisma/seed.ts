@@ -89,6 +89,13 @@ const CATEGORIAS = [
   { nombre_categoria: 'redes', descripcion: 'Conectividad y cableado de red' },
 ];
 
+const UBICACIONES = [
+  { nombre: 'Edificio Central' },
+  { nombre: 'Edificio Norte' },
+  { nombre: 'Taller de Mantención' },
+  { nombre: 'Bodega General' },
+];
+
 async function main() {
   const hashedPassword = await bcrypt.hash(DEMO_PASSWORD, 10);
 
@@ -171,6 +178,15 @@ async function main() {
     });
   }
   console.log('✓ Categorías creadas');
+
+  for (const ubicacion of UBICACIONES) {
+    await prisma.ubicacion.upsert({
+      where: { nombre: ubicacion.nombre },
+      update: {},
+      create: ubicacion,
+    });
+  }
+  console.log('✓ Ubicaciones creadas');
 }
 
 main()
