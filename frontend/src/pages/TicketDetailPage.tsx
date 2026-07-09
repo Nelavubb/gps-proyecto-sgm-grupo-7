@@ -10,6 +10,7 @@ import Icon from '../components/Icon';
 import Button from '../components/Button';
 import { assetUrl } from '../lib/assets';
 import { getEstadoStyle } from '../lib/estadoStyle';
+import { getTimeRemaining } from '../utils/dateFormatter';
 
 export default function TicketDetailPage() {
   const { uuid } = useParams<{ uuid: string }>();
