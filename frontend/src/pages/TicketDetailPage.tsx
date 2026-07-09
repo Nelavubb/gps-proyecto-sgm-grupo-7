@@ -362,7 +362,7 @@ export default function TicketDetailPage() {
                 <div className="space-y-4">
                   <div>
                     <h3 className="text-sm font-medium text-stone-500">Ubicación</h3>
-                    <p className="mt-1 text-sm text-stone-900">{ticket.ubicacion_texto || 'No especificada'}</p>
+                    <p className="mt-1 text-sm text-stone-900">{ticket.ubicacion?.nombre || ticket.ubicacion_texto || 'No especificada'}</p>
                   </div>
 
                   <div>
