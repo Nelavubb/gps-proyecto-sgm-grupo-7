@@ -15,10 +15,12 @@ async function bootstrap() {
 
   app.use(cookieParser());
 
-  // Servir las evidencias (fotos/videos) como archivos estáticos en /uploads.
-  // No se ve afectado por el global prefix 'api': /uploads/xxx.jpg cuelga de la raíz.
+  // Servir las evidencias (fotos/videos) como archivos estáticos BAJO /api/uploads.
+  // Se sirve bajo /api a propósito: en el servidor el proxy inverso solo enruta
+  // /api/* al backend; si colgaran de la raíz (/uploads), el proxy los mandaría
+  // al frontend y devolvería el index.html en vez de la imagen.
   ensureUploadsDir();
-  app.useStaticAssets(UPLOADS_DIR, { prefix: `${UPLOADS_PUBLIC_PREFIX}/` });
+  app.useStaticAssets(UPLOADS_DIR, { prefix: `/api${UPLOADS_PUBLIC_PREFIX}/` });
 
   app.enableCors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
