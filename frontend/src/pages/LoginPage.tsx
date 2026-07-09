@@ -7,19 +7,8 @@ import { useLogin, extractErrorMessage } from '../hooks/useLogin';
 import Icon from '../components/Icon';
 import Input from '../components/Input';
 import Button from '../components/Button';
-import ProfileCard from '../components/ProfileCard';
-
-const PROFILES = [
-  { key: 'USUARIO', icon: 'user' as const, title: 'Usuario Final', subtitle: 'Reporta fallas', email: 'usuario@sgm.corp' },
-  { key: 'TECNICO', icon: 'wrench' as const, title: 'Personal Técnico', subtitle: 'Recibe tareas', email: 'tecnico@sgm.corp' },
-  { key: 'ADMIN', icon: 'shield' as const, title: 'Administrador', subtitle: 'Gestiona flujos', email: 'admin@sgm.corp' },
-  { key: 'SUPERADMIN', icon: 'shield' as const, title: 'Super Admin', subtitle: 'Control total', email: 'superadmin@sgm.corp' },
-];
-
-const DEMO_PASSWORD = 'Demo1234!Demo';
 
 export default function LoginPage() {
-  const [selectedProfile, setSelectedProfile] = useState('TECNICO');
   const [serverError, setServerError] = useState<string | null>(null);
 
   const loginMutation = useLogin();
@@ -27,30 +16,12 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
-    clearErrors,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     mode: 'onTouched',
-    defaultValues: { email: PROFILES[1].email, password: DEMO_PASSWORD },
+    defaultValues: { email: '', password: '' },
   });
-
-  function fillProfile(key: string, email: string) {
-    setSelectedProfile(key);
-    setValue('email', email, {
-      shouldDirty: true,
-      shouldTouch: true,
-      shouldValidate: false,
-    });
-    setValue('password', DEMO_PASSWORD, {
-      shouldDirty: true,
-      shouldTouch: true,
-      shouldValidate: false,
-    });
-    clearErrors(['email', 'password']);
-    setServerError(null);
-  }
 
   function onSubmit(values: LoginFormValues) {
     setServerError(null);
@@ -62,26 +33,35 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen">
       {/* Panel izquierdo */}
-      <aside className="relative hidden flex-col justify-between bg-emerald-950 p-12 text-white md:flex md:w-1/2">
-        <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/80 via-emerald-950/60 to-emerald-950/90" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_#10b981,_transparent_60%)] opacity-30" />
+      <aside className="relative hidden flex-col justify-between bg-emerald-950 text-white md:flex md:w-1/2">
+        {/* Imagen de fondo */}
+        <img
+          src="/login-bg.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
 
-        <div className="relative z-10">
+        {/* Overlay verde semi-transparente */}
+        <div className="absolute inset-0 bg-emerald-950/70" />
+        <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/50 via-emerald-950/30 to-emerald-950/60" />
+
+        <div className="relative z-10 flex flex-1 flex-col justify-between p-12">
           <div className="flex items-center gap-3 text-emerald-300">
             <Icon name="factory" className="h-10 w-10" />
             <span className="text-3xl font-bold tracking-tight">SGM</span>
           </div>
-          <h1 className="mt-16 max-w-md text-4xl font-bold leading-tight">
+          <h1 className="max-w-md text-4xl font-bold leading-tight">
             Sistema de Gestión de Mantenimiento Integral
           </h1>
-        </div>
 
-        <div className="relative z-10">
-          <div className="mb-4 h-px bg-emerald-700/50" />
-          <p className="text-xs text-emerald-100/70">
-            Control operativo centralizado. Autorizado únicamente para personal
-            registrado.
-          </p>
+          <div>
+            <div className="mb-4 h-px bg-emerald-700/50" />
+            <p className="text-xs text-emerald-100/70">
+              Control operativo centralizado. Autorizado únicamente para personal
+              registrado.
+            </p>
+          </div>
         </div>
       </aside>
 
@@ -136,25 +116,6 @@ export default function LoginPage() {
               </span>
             </Button>
           </form>
-
-          <div className="my-6 h-px bg-stone-200" />
-
-          <p className="text-center text-xs font-semibold uppercase tracking-wider text-stone-500">
-            Simular perfil de acceso
-          </p>
-
-          <div className="mt-4 space-y-2">
-            {PROFILES.map((p) => (
-              <ProfileCard
-                key={p.key}
-                iconName={p.icon}
-                title={p.title}
-                subtitle={p.subtitle}
-                selected={selectedProfile === p.key}
-                onClick={() => fillProfile(p.key, p.email)}
-              />
-            ))}
-          </div>
 
           <p className="mt-6 text-center text-xs text-stone-400">
             ¿No tiene cuenta?{' '}
