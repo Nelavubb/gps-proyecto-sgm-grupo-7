@@ -71,7 +71,7 @@ export default function Sidebar({ mobileOpen, onClose }: SidebarProps) {
             <div>
               <p className="text-lg font-bold leading-none tracking-tight">SGM</p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-emerald-100/50">
-                Infrastructure Ops
+                Sistema de Gestion de Mantenimiento Integral
               </p>
             </div>
           </Link>
