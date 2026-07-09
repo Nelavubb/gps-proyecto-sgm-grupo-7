@@ -22,9 +22,14 @@ export class CreateTicketDto {
   descripcion!: string;
 
   @IsString()
-  @IsNotEmpty() // ¡Obligatorio según el negocio!
+  @IsOptional()
   @MaxLength(255)
-  ubicacion_texto!: string;
+  ubicacion_texto?: string;
+
+  @IsInt()
+  @IsPositive()
+  @IsNotEmpty()
+  id_ubicacion!: number;
 
   @IsNumber()
   @IsOptional()

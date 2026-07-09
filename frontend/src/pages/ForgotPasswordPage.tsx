@@ -243,7 +243,7 @@ export default function ForgotPasswordPage() {
                 type="submit"
                 loading={resetMutation.isPending}
                 className="w-full"
-                disabled={!!successMessage}
+                disabled={resetMutation.isSuccess}
               >
                 Restablecer contraseña
               </Button>
