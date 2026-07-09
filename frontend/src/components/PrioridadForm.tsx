@@ -30,7 +30,8 @@ export default function PrioridadForm({
     handleSubmit,
     formState: { errors },
   } = useForm<PrioridadFormValues>({
-    resolver: zodResolver(prioridadSchema),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(prioridadSchema) as any,
     mode: 'onTouched',
     defaultValues: {
       nombre_prioridad: initialData?.nombre_prioridad ?? '',
