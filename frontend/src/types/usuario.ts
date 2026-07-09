@@ -42,6 +42,7 @@ export interface UsuarioListResponse {
 export interface UsuarioFilters {
   q?: string;
   id_rol?: number;
+  id_categoria?: number;
   activo?: boolean;
   page?: number;
   limit?: number;

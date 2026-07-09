@@ -22,6 +22,22 @@ export const ticketService = {
     return response.data;
   },
 
+  updatePriority: async (uuid: string, data: { id_prioridad: number }): Promise<Ticket> => {
+    const response = await api.patch(`/tickets/${uuid}/priority`, data);
+    return response.data;
+  },
+
+  updateCategory: async (uuid: string, data: { ids_categorias: number[] }): Promise<Ticket> => {
+    const response = await api.patch(`/tickets/${uuid}/categoria`, data);
+    return response.data;
+  },
+
+  assignTecnico: async (uuid: string, data: { uuid_tecnico: string }): Promise<Ticket> => {
+    const response = await api.post(`/tickets/${uuid}/asignar`, data);
+    return response.data;
+  },
+
+
   getPrioridades: async (): Promise<PrioridadTicket[]> => {
     const response = await api.get('/tickets/prioridades');
     return response.data;

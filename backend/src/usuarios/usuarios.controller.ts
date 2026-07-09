@@ -69,6 +69,10 @@ export class UsuariosController {
       const parsed = Number.parseInt(query['id_rol'], 10);
       if (!Number.isNaN(parsed)) filters.id_rol = parsed;
     }
+    if (query['id_categoria'] !== undefined) {
+      const parsed = Number.parseInt(query['id_categoria'], 10);
+      if (!Number.isNaN(parsed)) filters.id_categoria = parsed;
+    }
     if (query['q'] !== undefined) {
       filters.q = query['q'];
     }

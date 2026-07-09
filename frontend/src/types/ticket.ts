@@ -43,6 +43,19 @@ export interface TicketCreador {
   email?: string;
 }
 
+export interface AsignacionTicket {
+  id_asignacion_ticket: number;
+  id_ticket: number;
+  id_tecnico: number;
+  estado_asignacion: string;
+  tecnico: {
+    id_usuario: number;
+    uuid_usuario: string;
+    nombre: string;
+    apellido: string;
+  };
+}
+
 export interface Ticket {
   id_ticket: number;
   uuid_ticket: string;
@@ -63,6 +76,7 @@ export interface Ticket {
   categorias_ticket: TicketCategoriaRel[];
   creador: TicketCreador;
   historial?: HistorialTicket[];
+  asignaciones?: AsignacionTicket[];
 }
 
 export interface HistorialTicket {
