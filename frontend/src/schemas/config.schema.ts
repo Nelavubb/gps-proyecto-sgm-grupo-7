@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const categoriaSchema = z.object({
   nombre_categoria: z
     .string()
-    .min(1, 'El nombre es obligatorio.')
+    .min(4, 'El nombre debe tener más de 3 caracteres.')
     .max(100, 'El nombre no puede superar los 100 caracteres.'),
   descripcion: z
     .string()
