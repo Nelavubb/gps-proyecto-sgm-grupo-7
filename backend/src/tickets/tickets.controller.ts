@@ -17,6 +17,7 @@ import { CreatePriorityCatalogDto } from './dto/create-priority-catalog.dto';
 import { UpdatePriorityCatalogDto } from './dto/update-priority-catalog.dto';
 import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 import { AssignTecnicoDto } from './dto/assign-tecnico.dto';
+import { UpdateTicketCategoryDto } from './dto/update-ticket-category.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Request } from 'express';
 
@@ -134,6 +135,19 @@ export class TicketsController {
       uuid,
       updateTicketStatusDto,
       idUsuario,
+    );
+  }
+
+  @Patch(':uuid/categoria')
+  async updateCategory(
+    @Param('uuid') uuid: string,
+    @Body() dto: UpdateTicketCategoryDto,
+    @Req() req: RequestConUsuario,
+  ) {
+    return await this.ticketsService.updateCategorias(
+      uuid,
+      dto,
+      req.user.userId,
     );
   }
 
