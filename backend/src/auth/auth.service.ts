@@ -265,14 +265,19 @@ export class AuthService {
     };
   }
 
-  async requestPasswordReset(dto: RequestResetPasswordDto): Promise<{ message: string }> {
+  async requestPasswordReset(
+    dto: RequestResetPasswordDto,
+  ): Promise<{ message: string }> {
     const user = await this.prisma.db.usuario.findUnique({
       where: { email: dto.email },
     });
 
     if (!user) {
       // Devolver mensaje genérico por seguridad
-      return { message: 'Si el correo existe, se ha enviado un código de recuperación.' };
+      return {
+        message:
+          'Si el correo existe, se ha enviado un código de recuperación.',
+      };
     }
 
     const codigo = this.generateVerificationCode();
@@ -286,9 +291,15 @@ export class AuthService {
       },
     });
 
-    await this.mailService.sendPasswordResetCode(dto.email, user.nombre, codigo);
+    await this.mailService.sendPasswordResetCode(
+      dto.email,
+      user.nombre,
+      codigo,
+    );
 
-    return { message: 'Si el correo existe, se ha enviado un código de recuperación.' };
+    return {
+      message: 'Si el correo existe, se ha enviado un código de recuperación.',
+    };
   }
 
   async resetPassword(dto: ResetPasswordDto): Promise<{ message: string }> {
@@ -326,7 +337,10 @@ export class AuthService {
     return { message: 'Tu contraseña ha sido restablecida exitosamente.' };
   }
 
-  async changePassword(userId: number, dto: ChangePasswordDto): Promise<{ message: string }> {
+  async changePassword(
+    userId: number,
+    dto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
     const user = await this.prisma.db.usuario.findUnique({
       where: { id_usuario: userId },
     });
@@ -335,7 +349,10 @@ export class AuthService {
       throw new UnauthorizedException('Usuario no encontrado.');
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.contrasenaActual, user.password_hash);
+    const isPasswordValid = await bcrypt.compare(
+      dto.contrasenaActual,
+      user.password_hash,
+    );
 
     if (!isPasswordValid) {
       throw new BadRequestException('La contraseña actual es incorrecta.');
