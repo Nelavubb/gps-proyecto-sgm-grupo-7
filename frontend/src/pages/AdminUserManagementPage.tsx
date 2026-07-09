@@ -172,7 +172,7 @@ export default function AdminUserManagementPage() {
       nombre: values.nombre,
       apellido: values.apellido,
       email: values.email,
-      password: values.password,
+      password: values.password ?? '',
       telefono: values.telefono || undefined,
       id_rol: values.id_rol,
       categorias: values.categorias?.length ? values.categorias : undefined,
