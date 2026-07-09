@@ -24,7 +24,9 @@ export type IconName =
   | 'chevron-right'
   | 'x'
   | 'check'
-  | 'edit';
+  | 'edit'
+  | 'clock'
+  | 'alert-triangle';
 
 interface IconProps {
   name: IconName;
@@ -66,6 +68,8 @@ const paths: Record<IconName, string> = {
   close: 'M18 6L6 18M6 6l12 12',
   bell: 'M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0',
   edit: 'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
+  clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2',
+  'alert-triangle': 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z M12 9v4 M12 17h.01'
 };
 
 export default function Icon({ name, className = 'w-5 h-5' }: IconProps) {
