@@ -13,6 +13,7 @@ import { CreatePriorityCatalogDto } from './dto/create-priority-catalog.dto';
 import { UpdatePriorityCatalogDto } from './dto/update-priority-catalog.dto';
 import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 import { AssignTecnicoDto } from './dto/assign-tecnico.dto';
+import { UpdateTicketCategoryDto } from './dto/update-ticket-category.dto';
 
 @Injectable()
 export class TicketsService {
@@ -140,6 +141,18 @@ export class TicketsService {
         categorias_ticket: {
           include: {
             categoria: true,
+          },
+        },
+        asignaciones: {
+          include: {
+            tecnico: {
+              select: {
+                id_usuario: true,
+                uuid_usuario: true,
+                nombre: true,
+                apellido: true,
+              },
+            },
           },
         },
         creador: {
@@ -511,6 +524,61 @@ export class TicketsService {
         },
       });
       return ticketActualizado;
+    });
+  }
+
+  async updateCategorias(
+    ticketUuid: string,
+    dto: UpdateTicketCategoryDto,
+    adminUserId: number,
+  ) {
+    await this.checkAdminRole(adminUserId);
+
+    const idTicket = await this.uuidResolver.resolveTicket(ticketUuid);
+
+    const ticketActual = await this.prisma.db.ticket.findUnique({
+      where: { id_ticket: idTicket },
+    });
+    if (!ticketActual) {
+      throw new NotFoundException('El ticket no existe');
+    }
+
+    const categoriasExistentes = await this.prisma.db.categoria.findMany({
+      where: { id_categoria: { in: dto.ids_categorias } },
+    });
+    if (categoriasExistentes.length !== dto.ids_categorias.length) {
+      throw new BadRequestException('Una o más categorías no son válidas');
+    }
+
+    return this.prisma.db.$transaction(async (tx) => {
+      await tx.categoriasTicket.deleteMany({
+        where: { id_ticket: idTicket },
+      });
+
+      await tx.categoriasTicket.createMany({
+        data: dto.ids_categorias.map((id_categoria) => ({
+          id_ticket: idTicket,
+          id_categoria,
+        })),
+      });
+
+      const nombresCategorias = categoriasExistentes
+        .map((c) => c.nombre_categoria)
+        .join(', ');
+      await tx.historialTicket.create({
+        data: {
+          id_ticket: idTicket,
+          id_usuario_accion: adminUserId,
+          accion: 'CAMBIO_CATEGORIA',
+          valor_anterior: 'N/A',
+          valor_nuevo: `Nuevas categorías: ${nombresCategorias}`,
+        },
+      });
+
+      return await tx.ticket.findUnique({
+        where: { id_ticket: idTicket },
+        include: { categorias_ticket: { include: { categoria: true } } },
+      });
     });
   }
 }
