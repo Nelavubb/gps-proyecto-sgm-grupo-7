@@ -1,9 +1,10 @@
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateCategoriaDto {
   @IsOptional()
   @IsString({ message: 'El nombre debe ser una cadena de texto.' })
+  @MinLength(4, { message: 'El nombre debe tener más de 3 caracteres.' })
   @MaxLength(100, {
     message: 'El nombre no puede superar los 100 caracteres.',
   })
