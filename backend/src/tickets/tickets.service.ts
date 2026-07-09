@@ -54,6 +54,15 @@ export class TicketsService {
       );
     }
 
+    // 3. Validar que la ubicación exista
+    const ubicacion = await this.prisma.db.ubicacion.findUnique({
+      where: { id_ubicacion: dto.id_ubicacion },
+    });
+
+    if (!ubicacion) {
+      throw new NotFoundException('La ubicación seleccionada no es válida');
+    }
+
     const fechaVencimiento = new Date();
     fechaVencimiento.setHours(
       fechaVencimiento.getHours() + prioridad.tiempo_sla_horas,
@@ -66,6 +75,7 @@ export class TicketsService {
           titulo: dto.titulo,
           descripcion: dto.descripcion,
           ubicacion_texto: dto.ubicacion_texto,
+          id_ubicacion: dto.id_ubicacion,
           latitud: dto.latitud,
           longitud: dto.longitud,
           id_creador: userId,
@@ -119,6 +129,7 @@ export class TicketsService {
       include: {
         estado: true,
         prioridad: true,
+        ubicacion: true,
         categorias_ticket: {
           include: {
             categoria: true,
@@ -131,6 +142,36 @@ export class TicketsService {
             nombre: true,
             apellido: true,
             email: true,
+          },
+        },
+        validacion_cierre: {
+          include: {
+            usuario_validador: {
+              select: {
+                uuid_usuario: true,
+                nombre: true,
+                apellido: true,
+              },
+            },
+          },
+        },
+        asignaciones: {
+          include: {
+            tecnico: {
+              select: {
+                uuid_usuario: true,
+                nombre: true,
+                apellido: true,
+              },
+            },
+          },
+        },
+        historial: {
+          orderBy: { fecha_cambio: 'desc' },
+          include: {
+            usuario_accion: {
+              select: { nombre: true, apellido: true },
+            },
           },
         },
       },
@@ -149,6 +190,7 @@ export class TicketsService {
       include: {
         estado: true,
         prioridad: true,
+        ubicacion: true,
         categorias_ticket: {
           include: {
             categoria: true,

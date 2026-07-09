@@ -51,7 +51,8 @@ export default function UserForm({
   const isCreate = mode === 'create';
 
   const form = useForm<CreateUserFormValues | EditUserFormValues>({
-    resolver: zodResolver(isCreate ? createUserSchema : editUserSchema),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(isCreate ? createUserSchema : editUserSchema) as any,
     mode: 'onTouched',
     defaultValues: isCreate
       ? {
@@ -83,6 +84,7 @@ export default function UserForm({
     formState: { errors },
   } = form;
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const selectedRol = watch('id_rol');
   const isTecnico = Number(selectedRol) === 2;
 

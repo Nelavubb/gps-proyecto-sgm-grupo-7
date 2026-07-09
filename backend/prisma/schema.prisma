@@ -82,6 +82,18 @@ model Categoria {
   @@map("categoria")
 }
 
+// ── UBICACION ─────────────────────────────────────────────────
+model Ubicacion {
+  id_ubicacion   Int      @id @default(autoincrement())
+  nombre         String   @unique @db.VarChar(150)
+  activo         Boolean  @default(true)
+  fecha_creacion DateTime @default(now())
+
+  tickets Ticket[]
+
+  @@map("ubicacion")
+}
+
 // ─────────────────────────────────────────────────────────────
 // ENTIDADES PRINCIPALES
 // ─────────────────────────────────────────────────────────────
@@ -158,6 +170,10 @@ model Ticket {
 
   // Relación N:M — categorías del ticket
   categorias_ticket CategoriasTicket[]
+
+  // Relación N:M — ubicación del ticket
+  id_ubicacion      Int?
+  ubicacion         Ubicacion? @relation(fields: [id_ubicacion], references: [id_ubicacion])
 
   @@map("ticket")
 }

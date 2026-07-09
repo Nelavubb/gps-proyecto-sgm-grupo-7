@@ -9,11 +9,16 @@ import {
   UPLOADS_PUBLIC_PREFIX,
   ensureUploadsDir,
 } from './common/uploads';
+import helmet from 'helmet';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  // Solo descomentar en producción
+  //app.set('trust proxy', 1);
+
   app.use(cookieParser());
+  app.use(helmet());
 
   // Servir las evidencias (fotos/videos) como archivos estáticos BAJO /api/uploads.
   // Se sirve bajo /api a propósito: en el servidor el proxy inverso solo enruta

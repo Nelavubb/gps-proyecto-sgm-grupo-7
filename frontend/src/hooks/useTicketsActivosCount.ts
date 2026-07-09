@@ -14,3 +14,15 @@ export function useTicketsActivosCount() {
     select: (tickets) => tickets.filter((t) => !t.estado.es_estado_final).length,
   });
 }
+
+/**
+ * Cuenta los tickets finalizados (en un estado final). Comparte la misma query
+ * que useTicketsActivosCount, así que no agrega llamadas al backend.
+ */
+export function useTicketsFinalizadosCount() {
+  return useQuery({
+    queryKey: ['tickets'],
+    queryFn: () => ticketService.getTickets(),
+    select: (tickets) => tickets.filter((t) => t.estado.es_estado_final).length,
+  });
+}

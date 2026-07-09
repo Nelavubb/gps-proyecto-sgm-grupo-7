@@ -1,6 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { usuarioService } from '../services/usuarioService';
 
+// Trae TODOS los técnicos activos (sin filtrar por categoría). El filtrado por
+// especialidad se hace en el cliente cuando se seleccionan varias categorías.
+export function useTecnicos() {
+  return useQuery({
+    queryKey: ['tecnicos', 'all'],
+    queryFn: async () => {
+      const response = await usuarioService.getUsuarios({
+        id_rol: 2,
+        activo: true,
+        limit: 100,
+      });
+      return response.data;
+    },
+  });
+}
+
 export function useTecnicosPorCategoria(id_categoria: number | undefined) {
   return useQuery({
     queryKey: ['tecnicos', id_categoria],
