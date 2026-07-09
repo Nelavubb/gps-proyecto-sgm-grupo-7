@@ -14,6 +14,7 @@ import PublicRoute from './components/PublicRoute';
 import TicketsPage from './pages/TicketsPage';
 import CreateTicketPage from './pages/CreateTicketPage';
 import TicketDetailPage from './pages/TicketDetailPage';
+import ReportsPage from './pages/ReportsPage';
 
 export default function App() {
   return (
@@ -38,7 +39,7 @@ export default function App() {
               path="/technicians"
               element={<PlaceholderPage title="Técnicos" />}
             />
-            <Route path="/reports" element={<PlaceholderPage title="Reportes" />} />
+            <Route path="/reports" element={<ReportsPage />} />
             <Route path="/admin/config" element={<AdminConfigPage />} />
             <Route
               path="/configuracion"
