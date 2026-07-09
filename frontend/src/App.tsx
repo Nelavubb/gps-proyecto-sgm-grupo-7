@@ -4,6 +4,7 @@ import RegisterPage from './pages/RegisterPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import DashboardPage from './pages/DashboardPage';
 import AdminUserManagementPage from './pages/AdminUserManagementPage';
+import AdminConfigPage from './pages/AdminConfigPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import SettingsPage from './pages/SettingsPage';
 import AppLayout from './components/layout/AppLayout';
@@ -36,6 +37,7 @@ export default function App() {
               element={<PlaceholderPage title="Técnicos" />}
             />
             <Route path="/reports" element={<PlaceholderPage title="Reportes" />} />
+            <Route path="/admin/config" element={<AdminConfigPage />} />
             <Route
               path="/configuracion"
               element={<SettingsPage />}

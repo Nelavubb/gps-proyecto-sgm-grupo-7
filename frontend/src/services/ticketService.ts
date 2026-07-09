@@ -43,6 +43,22 @@ export const ticketService = {
     return response.data;
   },
 
+  createPrioridad: async (payload: {
+    nombre_prioridad: string;
+    tiempo_sla_horas: number;
+  }): Promise<PrioridadTicket> => {
+    const { data } = await api.post('/tickets/prioridades', payload);
+    return data;
+  },
+
+  updatePrioridad: async (
+    id: number,
+    payload: { nombre_prioridad?: string; tiempo_sla_horas?: number },
+  ): Promise<PrioridadTicket> => {
+    const { data } = await api.patch(`/tickets/prioridades/${id}`, payload);
+    return data;
+  },
+
   getEstados: async (): Promise<EstadoTicket[]> => {
     const response = await api.get('/tickets/estados');
     return response.data;
