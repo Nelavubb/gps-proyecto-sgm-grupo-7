@@ -6,7 +6,6 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import DashboardPage from './pages/DashboardPage';
 import AdminUserManagementPage from './pages/AdminUserManagementPage';
 import AdminConfigPage from './pages/AdminConfigPage';
-import PlaceholderPage from './pages/PlaceholderPage';
 import SettingsPage from './pages/SettingsPage';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -35,7 +34,7 @@ export default function App() {
             <Route path="/tickets" element={<TicketsPage />} />
             <Route path="/tickets/nuevo" element={<CreateTicketPage />} />
             <Route path="/tickets/:uuid" element={<TicketDetailPage />} />
-            <Route path="/reports" element={<PlaceholderPage title="Reportes" />} />
+            <Route path="/reports" element={<ReportsPage />} />
             <Route path="/admin/config" element={<AdminConfigPage />} />
             <Route
               path="/configuracion"
