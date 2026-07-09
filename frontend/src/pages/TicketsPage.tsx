@@ -4,6 +4,7 @@ import Icon from '../components/Icon';
 import type { Ticket } from '../types/ticket';
 import { Link } from 'react-router-dom';
 import { getEstadoStyle, FALLBACK_BADGE } from '../lib/estadoStyle';
+import { getTimeRemaining } from '../utils/dateFormatter';
 
 /* ─── Mapas de estilos ────────────────────────────────────── */
 const PRIORIDAD_BADGE: Record<string, string> = {
