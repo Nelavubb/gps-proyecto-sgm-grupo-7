@@ -9,8 +9,12 @@ import {
   Patch,
   Delete,
   ParseIntPipe,
+  UseInterceptors,
+  UploadedFiles,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { TicketsService } from './tickets.service';
+import { ArchivoSubido } from '../common/uploads';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdatePriorityDto } from './dto/update-priority.dto';
 import { CreatePriorityCatalogDto } from './dto/create-priority-catalog.dto';
@@ -71,11 +75,16 @@ export class TicketsController {
     return await this.ticketsService.findEstados();
   }
 
-  // Endpoint para obtener un ticket específico por su UUID
+  // Endpoint para obtener un ticket específico por su UUID.
+  // La visibilidad se valida por rol dentro del service (creador / técnico
+  // asignado / admin), igual que en el listado.
   @Get(':uuid')
-  async findOne(@Param('uuid') uuid: string) {
-    // El frontend enviará /api/tickets/123e4567-e89b...
-    return await this.ticketsService.findOneByUuid(uuid);
+  async findOne(@Param('uuid') uuid: string, @Req() req: RequestConUsuario) {
+    return await this.ticketsService.findOneByUuid(
+      uuid,
+      req.user.userId,
+      req.user.rol_nombre,
+    );
   }
 
   @Patch(':uuid/priority')
@@ -159,5 +168,22 @@ export class TicketsController {
   ) {
     const idUsuarioAdmin = req.user.userId;
     return await this.ticketsService.assignTecnico(uuid, dto, idUsuarioAdmin);
+  }
+
+  // Subir una o varias evidencias (fotos/videos) a un ticket.
+  // Campo del form-data: "archivos". Máximo 10 archivos; el límite de tamaño
+  // (10MB) se valida en el service.
+  @Post(':uuid/evidencias')
+  @UseInterceptors(FilesInterceptor('archivos', 10))
+  async uploadEvidencias(
+    @Param('uuid') uuid: string,
+    @UploadedFiles() archivos: ArchivoSubido[],
+    @Req() req: RequestConUsuario,
+  ) {
+    return await this.ticketsService.addEvidencias(
+      uuid,
+      archivos,
+      req.user.userId,
+    );
   }
 }
