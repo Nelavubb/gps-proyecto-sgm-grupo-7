@@ -20,9 +20,14 @@ const ESTADO_STYLE: Record<
     dot: 'bg-blue-500',
   },
   ENPROCESO: {
-    label: 'En proceso',
+    label: 'En Proceso',
     badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
     dot: 'bg-emerald-500',
+  },
+  POR_VALIDAR: {
+    label: 'Por Validar',
+    badge: 'bg-purple-100 text-purple-800 border-purple-200',
+    dot: 'bg-purple-500',
   },
   FINALIZADO: {
     label: 'Finalizado',
@@ -48,7 +53,8 @@ const ESTADO_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'Todos los estados' },
   { value: 'Pendiente', label: 'Pendiente' },
   { value: 'Asignado', label: 'Asignado' },
-  { value: 'EnProceso', label: 'En proceso' },
+  { value: 'EnProceso', label: 'En Proceso' },
+  { value: 'Por_Validar', label: 'Por Validar' },
   { value: 'Finalizado', label: 'Finalizado' },
 ];
 
