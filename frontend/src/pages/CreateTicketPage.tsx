@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { createTicketSchema } from '../schemas/ticket.schema';
 import type { CreateTicketFormValues } from '../schemas/ticket.schema';
 import { ticketService } from '../services/ticketService';
+import { useUbicaciones } from '../hooks/useUbicaciones';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import { useState, useEffect } from 'react';
@@ -79,6 +80,9 @@ export default function CreateTicketPage() {
     queryFn: ticketService.getCategorias,
   });
 
+  // Fetch Ubicaciones
+  const { data: ubicaciones, isLoading: isLoadingUbicaciones } = useUbicaciones();
+
   // Fetch Prioridades
   const { data: prioridades, isLoading: isLoadingPrios } = useQuery({
     queryKey: ['prioridades'],
@@ -98,11 +102,12 @@ export default function CreateTicketPage() {
     setValue,
     formState: { errors },
   } = useForm<CreateTicketFormValues>({
-    resolver: zodResolver(createTicketSchema),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(createTicketSchema) as any,
     defaultValues: {
       titulo: '',
       descripcion: '',
-      ubicacion_texto: '',
+      id_ubicacion: undefined as unknown as number,
       ids_categorias: [],
     },
   });
@@ -145,7 +150,7 @@ export default function CreateTicketPage() {
     mutation.mutate(data);
   };
 
-  const isPageLoading = isLoadingCats || isLoadingPrios || isLoadingEstados;
+  const isPageLoading = isLoadingCats || isLoadingPrios || isLoadingEstados || isLoadingUbicaciones;
 
   if (isPageLoading) {
     return (
@@ -217,47 +222,67 @@ export default function CreateTicketPage() {
           </div>
 
           {/* Ubicación */}
-          <Input
-            label="Ubicación (Referencia)"
-            type="text"
-            id="ubicacion_texto"
-            iconName="factory"
-            placeholder="Ej. Edificio A, Piso 1, Baño de mujeres"
-            error={errors.ubicacion_texto?.message}
-            {...register('ubicacion_texto')}
-          />
-
-          {/* Categoría (Dropdown opcional) */}
           <div>
             <label
-              htmlFor="id_categoria"
+              htmlFor="id_ubicacion"
               className="block text-sm font-medium leading-6 text-gray-900"
             >
-              Categoría
+              Ubicación
             </label>
             <div className="mt-2">
-              <Controller
-                name="ids_categorias"
-                control={control}
-                render={({ field }) => (
-                  <select
-                    id="id_categoria"
-                    className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3 bg-white h-[38px]"
-                    value={field.value[0] || ''}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      field.onChange(val ? [Number(val)] : []);
-                    }}
-                  >
-                    <option value="">Seleccione una categoría (opcional)...</option>
-                    {categorias?.map((cat) => (
-                      <option key={cat.id_categoria} value={cat.id_categoria}>
-                        {cat.nombre_categoria}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              />
+              <select
+                id="id_ubicacion"
+                className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3 bg-white h-[38px]"
+                {...register('id_ubicacion', { valueAsNumber: true })}
+              >
+                <option value="">Seleccione una ubicación...</option>
+                {ubicaciones?.map((ub) => (
+                  <option key={ub.id_ubicacion} value={ub.id_ubicacion}>
+                    {ub.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {errors.id_ubicacion && (
+              <p className="mt-2 text-sm text-red-600">
+                {errors.id_ubicacion.message}
+              </p>
+            )}
+          </div>
+
+          {/* Categorías (Multi-select) */}
+          <div>
+            <label className="block text-sm font-medium leading-6 text-gray-900">
+              Categorías
+            </label>
+            <div className="mt-2 grid grid-cols-2 gap-2 rounded-md border-0 py-2 px-3 ring-1 ring-inset ring-gray-300 sm:grid-cols-3">
+              {categorias?.map((cat) => (
+                <label
+                  key={cat.id_categoria}
+                  className="flex cursor-pointer items-center gap-2 text-sm text-gray-700"
+                >
+                  <Controller
+                    name="ids_categorias"
+                    control={control}
+                    render={({ field }) => (
+                      <input
+                        type="checkbox"
+                        checked={field.value.includes(cat.id_categoria)}
+                        onChange={() => {
+                          const current = field.value;
+                          field.onChange(
+                            current.includes(cat.id_categoria)
+                              ? current.filter((id) => id !== cat.id_categoria)
+                              : [...current, cat.id_categoria],
+                          );
+                        }}
+                        className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                    )}
+                  />
+                  {cat.nombre_categoria}
+                </label>
+              ))}
             </div>
             {errors.ids_categorias && (
               <p className="mt-2 text-sm text-red-600">

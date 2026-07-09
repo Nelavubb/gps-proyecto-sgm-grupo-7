@@ -23,7 +23,7 @@ export type Categoria = TicketCategoria;
 export interface CreateTicketDto {
   titulo: string;
   descripcion: string;
-  ubicacion_texto: string;
+  id_ubicacion: number;
   ids_categorias: number[];
   id_prioridad: number;
   id_estado: number;
@@ -68,6 +68,11 @@ export interface Evidencia {
   };
 }
 
+export interface TicketUbicacion {
+  id_ubicacion: number;
+  nombre: string;
+}
+
 export interface Ticket {
   id_ticket: number;
   uuid_ticket: string;
@@ -77,6 +82,8 @@ export interface Ticket {
   titulo: string;
   descripcion: string;
   ubicacion_texto: string | null;
+  id_ubicacion: number | null;
+  ubicacion: TicketUbicacion | null;
   latitud: string | null;
   longitud: string | null;
   fecha_creacion: string;
