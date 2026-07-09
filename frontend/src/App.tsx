@@ -14,6 +14,7 @@ import PublicRoute from './components/PublicRoute';
 import TicketsPage from './pages/TicketsPage';
 import CreateTicketPage from './pages/CreateTicketPage';
 import TicketDetailPage from './pages/TicketDetailPage';
+import ReportsPage from './pages/ReportsPage';
 
 export default function App() {
   return (

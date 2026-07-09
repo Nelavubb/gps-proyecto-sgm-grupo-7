@@ -97,6 +97,18 @@ export interface Ticket {
   historial?: HistorialTicket[];
   asignaciones?: AsignacionTicket[];
   evidencias?: Evidencia[];
+  validacion_cierre?: {
+    id_validacion: number;
+    uuid_validacion_cierre: string;
+    es_aprobado: boolean;
+    comentario_cierre: string | null;
+    fecha_validacion: string;
+    usuario_validador: {
+      uuid_usuario: string;
+      nombre: string;
+      apellido: string;
+    };
+  } | null;
 }
 
 export interface HistorialTicket {

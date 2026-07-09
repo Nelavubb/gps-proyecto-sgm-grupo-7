@@ -23,12 +23,6 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-1 text-stone-600">
-        <button
-          className="rounded p-2 transition-colors hover:bg-stone-100"
-          aria-label="Notificaciones"
-        >
-          <Icon name="bell" className="h-5 w-5" />
-        </button>
         <Link
           to="/configuracion"
           className="rounded p-2 transition-colors hover:bg-stone-100"
