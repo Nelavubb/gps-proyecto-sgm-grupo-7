@@ -19,3 +19,8 @@ dist/
 backend/generated/
 cookies.txt
 
+# Evidencias subidas (fotos/videos). Se mantiene la carpeta con .gitkeep
+# pero NO se versionan los archivos subidos.
+backend/uploads/*
+!backend/uploads/.gitkeep
+

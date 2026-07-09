@@ -14,6 +14,64 @@ export default function CreateTicketPage() {
   const location = useLocation();
   const returnTo = location.state?.from || '/dashboard';
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [archivos, setArchivos] = useState<File[]>([]);
+  const [evidenciaError, setEvidenciaError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
+  const MAX_FILES = 10;
+
+  // Lógica compartida por el input y por arrastrar/soltar: filtra tipo/tamaño,
+  // respeta el máximo de archivos y publica los errores debajo de las miniaturas.
+  const agregarArchivos = (seleccionados: File[]) => {
+    const validos = seleccionados.filter(
+      (f) =>
+        (f.type.startsWith('image/') || f.type.startsWith('video/')) &&
+        f.size <= MAX_FILE_BYTES,
+    );
+
+    const errores: string[] = [];
+    if (validos.length < seleccionados.length) {
+      errores.push('Solo se aceptan imágenes o videos de hasta 10MB.');
+    }
+
+    const espacioLibre = Math.max(0, MAX_FILES - archivos.length);
+    const aAgregar = validos.slice(0, espacioLibre);
+    if (validos.length > espacioLibre) {
+      errores.push(`Máximo ${MAX_FILES} archivos por ticket.`);
+    }
+
+    setEvidenciaError(errores.length > 0 ? errores.join(' ') : null);
+    if (aAgregar.length > 0) {
+      setArchivos((prev) => [...prev, ...aAgregar]);
+    }
+  };
+
+  const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    agregarArchivos(Array.from(e.target.files ?? []));
+    e.target.value = ''; // permite volver a seleccionar el mismo archivo
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    agregarArchivos(Array.from(e.dataTransfer.files ?? []));
+  };
+
+  const removeArchivo = (idx: number) => {
+    setEvidenciaError(null);
+    setArchivos((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   // Fetch Categorías
   const { data: categorias, isLoading: isLoadingCats } = useQuery({
@@ -63,7 +121,14 @@ export default function CreateTicketPage() {
   }, [estados, prioridades, setValue]);
 
   const mutation = useMutation({
-    mutationFn: ticketService.createTicket,
+    mutationFn: async (data: CreateTicketFormValues) => {
+      const ticket = await ticketService.createTicket(data);
+      // Si el usuario adjuntó fotos/videos, se suben al ticket recién creado.
+      if (archivos.length > 0 && ticket?.uuid_ticket) {
+        await ticketService.uploadEvidencias(ticket.uuid_ticket, archivos);
+      }
+      return ticket;
+    },
     onSuccess: () => {
       navigate(returnTo);
     },
@@ -226,12 +291,21 @@ export default function CreateTicketPage() {
             </p>
           )}
 
-          {/* Evidencias (Solo UI por ahora) */}
+          {/* Evidencias */}
           <div>
             <label className="block text-sm font-medium leading-6 text-gray-900">
               Evidencias (Opcional)
             </label>
-            <div className="mt-2 flex justify-center rounded-lg border border-dashed border-gray-900/25 px-6 py-10">
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`mt-2 flex justify-center rounded-lg border border-dashed px-6 py-10 transition-colors ${
+                isDragging
+                  ? 'border-indigo-500 bg-indigo-50'
+                  : 'border-gray-900/25'
+              }`}
+            >
               <div className="text-center">
                 <svg
                   className="mx-auto h-12 w-12 text-gray-300"
@@ -250,7 +324,7 @@ export default function CreateTicketPage() {
                     htmlFor="file-upload"
                     className="relative cursor-pointer rounded-md bg-white font-semibold text-indigo-600 focus-within:outline-none focus-within:ring-2 focus-within:ring-indigo-600 focus-within:ring-offset-2 hover:text-indigo-500"
                   >
-                    <span>Sube un archivo</span>
+                    <span>Sube archivos</span>
                     <input
                       id="file-upload"
                       name="file-upload"
@@ -258,15 +332,52 @@ export default function CreateTicketPage() {
                       className="sr-only"
                       multiple
                       accept="image/*,video/*"
+                      onChange={handleFilesChange}
                     />
                   </label>
                   <p className="pl-1">o arrastra y suelta</p>
                 </div>
                 <p className="text-xs leading-5 text-gray-600">
-                  PNG, JPG, MP4 hasta 10MB (Próximamente)
+                  PNG, JPG, MP4 hasta 10MB · máximo {MAX_FILES} archivos
                 </p>
               </div>
             </div>
+
+            {/* Previsualización de los archivos seleccionados */}
+            {archivos.length > 0 && (
+              <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                {archivos.map((file, idx) => (
+                  <li key={`${file.name}-${idx}`} className="relative">
+                    <div className="h-24 w-full overflow-hidden rounded-md border border-gray-200 bg-gray-50">
+                      {file.type.startsWith('image/') ? (
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={file.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center px-1 text-center text-xs text-gray-500">
+                          {file.name}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeArchivo(idx)}
+                      className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-sm text-white shadow hover:bg-red-700"
+                      aria-label={`Quitar ${file.name}`}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {/* Error de evidencias (aparece debajo de las miniaturas) */}
+            {evidenciaError && (
+              <p className="mt-3 text-sm text-red-600">{evidenciaError}</p>
+            )}
           </div>
 
           <div className="pt-4 flex justify-end gap-3 border-t border-gray-900/10">
