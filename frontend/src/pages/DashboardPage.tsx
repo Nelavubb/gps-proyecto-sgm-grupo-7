@@ -1,5 +1,6 @@
 import { useAuthStore } from '../store/authStore';
 import { Link } from 'react-router-dom';
+import Icon from '../components/Icon';
 import StatCard from '../components/StatCard';
 import TicketsEstadoChart from '../components/TicketsEstadoChart';
 import { useUsuariosCount } from '../hooks/useUsuariosCount';
@@ -28,9 +29,10 @@ export default function DashboardPage() {
           <Link
             to="/tickets/nuevo"
             state={{ from: '/dashboard' }}
-            className="inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 transition-colors"
+            className="flex items-center gap-2 rounded bg-emerald-700 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-emerald-800"
           >
-            + Crear Nuevo Ticket
+            <Icon name="ticket" className="h-4 w-4" />
+            Crear Nuevo Ticket
           </Link>
         </div>
       </div>
