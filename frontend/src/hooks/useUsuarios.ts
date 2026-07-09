@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { usuarioService } from '../services/usuarioService';
+import { usuarioService, type CreateUsuarioPayload, type UpdateUsuarioPayload } from '../services/usuarioService';
 import type { UsuarioFilters } from '../types/usuario';
 
 export function useUsuarios(filters: UsuarioFilters = {}) {
@@ -9,10 +9,21 @@ export function useUsuarios(filters: UsuarioFilters = {}) {
   });
 }
 
+export function useCreateUsuario() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateUsuarioPayload) =>
+      usuarioService.createUsuario(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['usuarios'] });
+    },
+  });
+}
+
 export function useUpdateUsuario() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ uuid, payload }: { uuid: string; payload: { id_rol?: number; categorias?: string[] } }) =>
+    mutationFn: ({ uuid, payload }: { uuid: string; payload: UpdateUsuarioPayload }) =>
       usuarioService.updateUsuario(uuid, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['usuarios'] });
