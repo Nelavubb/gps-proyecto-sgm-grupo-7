@@ -84,6 +84,7 @@ export default function UserForm({
     formState: { errors },
   } = form;
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const selectedRol = watch('id_rol');
   const isTecnico = Number(selectedRol) === 2;
 
