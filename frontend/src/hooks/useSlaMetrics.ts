@@ -32,6 +32,26 @@ export function useSlaCumplimiento() {
 }
 
 /**
+ * Tickets "por vencer": activos (no finalizados) cuyo SLA vence dentro de las
+ * próximas `horas` (default 24) o ya venció. Útil para que el técnico priorice.
+ */
+export function useTicketsPorVencer(horas = 24) {
+  return useQuery({
+    queryKey: ['tickets'],
+    queryFn: () => ticketService.getTickets(),
+    select: (tickets): number => {
+      const limite = Date.now() + horas * 60 * 60 * 1000;
+      return tickets.filter(
+        (t) =>
+          !t.estado.es_estado_final &&
+          t.fecha_vencimiento_sla != null &&
+          new Date(t.fecha_vencimiento_sla).getTime() <= limite,
+      ).length;
+    },
+  });
+}
+
+/**
  * Tiempo promedio de resolución (MTTR): promedio de (fecha_cierre - fecha_creacion)
  * en milisegundos sobre los tickets finalizados. Devuelve null si no hay finalizados.
  */
