@@ -162,6 +162,13 @@ export class TicketsService {
             apellido: true,
           },
         },
+        evidencias: {
+          include: {
+            usuario: {
+              select: { nombre: true, apellido: true },
+            },
+          },
+        },
         // Al ver el detalle, también traemos el historial para la línea de tiempo
         historial: {
           orderBy: { fecha_cambio: 'desc' },
@@ -182,8 +189,12 @@ export class TicketsService {
       include: { rol: true },
     });
 
-    // Si no existe o no tiene rol de ADMIN, denegar acceso
-    if (!usuarioAccion || usuarioAccion.rol.nombre_rol !== 'ADMIN') {
+    // Si no existe o no tiene rol de ADMIN o SUPERADMIN, denegar acceso
+    if (
+      !usuarioAccion ||
+      (usuarioAccion.rol.nombre_rol !== 'ADMIN' &&
+        usuarioAccion.rol.nombre_rol !== 'SUPERADMIN')
+    ) {
       throw new ForbiddenException(
         'No tienes permisos (rol de Administrador) para cambiar la prioridad de un ticket',
       );
@@ -195,11 +206,17 @@ export class TicketsService {
     // 2. Obtener el estado actual del ticket y su prioridad previa
     const ticketActual = await this.prisma.db.ticket.findUnique({
       where: { id_ticket: idTicket },
-      include: { prioridad: true },
+      include: { prioridad: true, estado: true },
     });
 
     if (!ticketActual) {
       throw new NotFoundException('El ticket no existe');
+    }
+
+    if (ticketActual.estado?.es_estado_final) {
+      throw new ForbiddenException(
+        'No se pueden modificar los datos de un ticket finalizado',
+      );
     }
 
     // 3. Validar que la nueva prioridad sea una opción registrada
@@ -292,6 +309,12 @@ export class TicketsService {
       throw new NotFoundException('El ticket no existe');
     }
 
+    if (ticketActual.estado?.es_estado_final) {
+      throw new ForbiddenException(
+        'No se pueden modificar los datos de un ticket finalizado',
+      );
+    }
+
     // 5. Ejecutar la transacción
     return this.prisma.db.$transaction(async (tx) => {
       // Crear registro de asignación directo
@@ -337,7 +360,11 @@ export class TicketsService {
       where: { id_usuario: userId },
       include: { rol: true },
     });
-    if (!usuario || usuario.rol.nombre_rol !== 'ADMIN') {
+    if (
+      !usuario ||
+      (usuario.rol.nombre_rol !== 'ADMIN' &&
+        usuario.rol.nombre_rol !== 'SUPERADMIN')
+    ) {
       throw new ForbiddenException(
         'No tienes permisos (rol de Administrador) para realizar esta acción',
       );
@@ -448,6 +475,12 @@ export class TicketsService {
     if (!ticket) {
       throw new NotFoundException('El ticket no existe');
     }
+
+    if (ticket.estado?.es_estado_final) {
+      throw new ForbiddenException(
+        'El ticket ya está finalizado y no puede cambiar de estado',
+      );
+    }
     // C. Obtener el nuevo estado solicitado
     const nuevoEstado = await this.prisma.db.estadoTicket.findUnique({
       where: { id_estado: dto.id_estado },
@@ -464,7 +497,9 @@ export class TicketsService {
       where: { id_usuario: userId },
       include: { rol: true },
     });
-    const esAdmin = usuario?.rol.nombre_rol === 'ADMIN';
+    const esAdmin =
+      usuario?.rol.nombre_rol === 'ADMIN' ||
+      usuario?.rol.nombre_rol === 'SUPERADMIN';
     const esTecnicoAsignado = ticket.asignaciones.some(
       (asig) => asig.id_tecnico === userId,
     );
@@ -520,7 +555,9 @@ export class TicketsService {
           id_usuario_accion: userId,
           accion: 'CAMBIO_ESTADO',
           valor_anterior: ticket.estado.nombre_estado,
-          valor_nuevo: nuevoEstado.nombre_estado,
+          valor_nuevo: dto.comentario_cierre
+            ? `${nuevoEstado.nombre_estado} - Nota: ${dto.comentario_cierre}`
+            : nuevoEstado.nombre_estado,
         },
       });
       return ticketActualizado;
@@ -538,9 +575,16 @@ export class TicketsService {
 
     const ticketActual = await this.prisma.db.ticket.findUnique({
       where: { id_ticket: idTicket },
+      include: { estado: true },
     });
     if (!ticketActual) {
       throw new NotFoundException('El ticket no existe');
+    }
+
+    if (ticketActual.estado?.es_estado_final) {
+      throw new ForbiddenException(
+        'No se pueden modificar los datos de un ticket finalizado',
+      );
     }
 
     const categoriasExistentes = await this.prisma.db.categoria.findMany({

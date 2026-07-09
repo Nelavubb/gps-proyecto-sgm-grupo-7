@@ -56,6 +56,18 @@ export interface AsignacionTicket {
   };
 }
 
+export interface Evidencia {
+  id_evidencia: number;
+  uuid_evidencia: string;
+  url_archivo: string;
+  tipo_evidencia: string;
+  fecha_subida: string;
+  usuario: {
+    nombre: string;
+    apellido: string;
+  };
+}
+
 export interface Ticket {
   id_ticket: number;
   uuid_ticket: string;
@@ -77,6 +89,7 @@ export interface Ticket {
   creador: TicketCreador;
   historial?: HistorialTicket[];
   asignaciones?: AsignacionTicket[];
+  evidencias?: Evidencia[];
 }
 
 export interface HistorialTicket {
