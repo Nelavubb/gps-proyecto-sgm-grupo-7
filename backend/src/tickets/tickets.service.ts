@@ -4,8 +4,18 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, TipoEvidencia } from '@prisma/client';
+import sharp from 'sharp';
+import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  UPLOADS_DIR,
+  UPLOADS_PUBLIC_PREFIX,
+  ensureUploadsDir,
+  type ArchivoSubido,
+} from '../common/uploads';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdatePriorityDto } from './dto/update-priority.dto';
 import { UuidResolverHelper } from '../common/helpers/uuid-resolver.helper';
@@ -127,13 +137,14 @@ export class TicketsService {
     });
   }
 
-  // Método para obtener el detalle de un ticket por su UUID público
-  async findOneByUuid(uuid: string) {
+  // Método para obtener el detalle de un ticket por su UUID público.
+  // Solo lo pueden ver: admin/superadmin, el creador, o un técnico asignado.
+  async findOneByUuid(uuid: string, userId: number, rolNombre: string) {
     // 1. Usamos tu helper para traducir el UUID público al ID interno rápido
     const idInterno = await this.uuidResolver.resolveTicket(uuid);
 
     // 2. Buscamos el ticket con todas sus relaciones
-    return this.prisma.db.ticket.findUnique({
+    const ticket = await this.prisma.db.ticket.findUnique({
       where: { id_ticket: idInterno },
       include: {
         estado: true,
@@ -162,6 +173,13 @@ export class TicketsService {
             apellido: true,
           },
         },
+        evidencias: {
+          include: {
+            usuario: {
+              select: { nombre: true, apellido: true },
+            },
+          },
+        },
         // Al ver el detalle, también traemos el historial para la línea de tiempo
         historial: {
           orderBy: { fecha_cambio: 'desc' },
@@ -173,6 +191,93 @@ export class TicketsService {
         },
       },
     });
+
+    if (!ticket) {
+      throw new NotFoundException('El ticket no existe');
+    }
+
+    // 3. Autorización a nivel de recurso: además del listado (findAll), el
+    // detalle también valida el rol para que nadie abra un ticket ajeno por UUID.
+    const rol = (rolNombre || '').toUpperCase();
+    const esAdmin = rol === 'ADMIN' || rol === 'SUPERADMIN';
+    const esCreador = ticket.id_creador === userId;
+    const esTecnicoAsignado = ticket.asignaciones.some(
+      (a) => a.id_tecnico === userId,
+    );
+
+    if (!esAdmin && !esCreador && !esTecnicoAsignado) {
+      throw new ForbiddenException('No tienes permiso para ver este ticket');
+    }
+
+    return ticket;
+  }
+
+  // Guarda una o varias evidencias (fotos/videos) de un ticket.
+  // Los archivos llegan en memoria (memoryStorage) y se escriben a UPLOADS_DIR;
+  // en la BD guardamos solo la ruta relativa (ej. /uploads/abc.jpg) para que
+  // sea portable entre entornos (local / servidor).
+  private static readonly MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
+
+  async addEvidencias(uuid: string, archivos: ArchivoSubido[], userId: number) {
+    if (!archivos || archivos.length === 0) {
+      throw new BadRequestException('No se envió ningún archivo');
+    }
+
+    // Verificar que el ticket exista (y traducir UUID → id interno)
+    const idTicket = await this.uuidResolver.resolveTicket(uuid);
+    const ticket = await this.prisma.db.ticket.findUnique({
+      where: { id_ticket: idTicket },
+    });
+    if (!ticket) {
+      throw new NotFoundException('El ticket no existe');
+    }
+
+    // Validar tipo y tamaño ANTES de escribir nada a disco
+    for (const archivo of archivos) {
+      const esImagen = archivo.mimetype.startsWith('image/');
+      const esVideo = archivo.mimetype.startsWith('video/');
+      if (!esImagen && !esVideo) {
+        throw new BadRequestException(
+          `Tipo de archivo no permitido: ${archivo.mimetype}. Solo se aceptan imágenes o videos`,
+        );
+      }
+      if (archivo.size > TicketsService.MAX_FILE_BYTES) {
+        throw new BadRequestException(
+          `El archivo ${archivo.originalname} supera el límite de 10MB`,
+        );
+      }
+    }
+
+    ensureUploadsDir();
+
+    const creadas: unknown[] = [];
+    for (const archivo of archivos) {
+      const esImagen = archivo.mimetype.startsWith('image/');
+
+      // Las imágenes se convierten a WebP (calidad 80) para que ocupen menos
+      // espacio; los videos se guardan tal cual.
+      let buffer = archivo.buffer;
+      let extension = extname(archivo.originalname);
+      if (esImagen) {
+        buffer = await sharp(archivo.buffer).webp({ quality: 80 }).toBuffer();
+        extension = '.webp';
+      }
+
+      const nombreArchivo = `${randomUUID()}${extension}`;
+      writeFileSync(join(UPLOADS_DIR, nombreArchivo), buffer);
+
+      const evidencia = await this.prisma.db.evidencia.create({
+        data: {
+          id_ticket: idTicket,
+          id_usuario: userId,
+          url_archivo: `${UPLOADS_PUBLIC_PREFIX}/${nombreArchivo}`,
+          tipo_evidencia: esImagen ? TipoEvidencia.Imagen : TipoEvidencia.Video,
+        },
+      });
+      creadas.push(evidencia);
+    }
+
+    return creadas;
   }
 
   async updatePriority(uuid: string, dto: UpdatePriorityDto, userId: number) {
@@ -182,8 +287,12 @@ export class TicketsService {
       include: { rol: true },
     });
 
-    // Si no existe o no tiene rol de ADMIN, denegar acceso
-    if (!usuarioAccion || usuarioAccion.rol.nombre_rol !== 'ADMIN') {
+    // Si no existe o no tiene rol de ADMIN o SUPERADMIN, denegar acceso
+    if (
+      !usuarioAccion ||
+      (usuarioAccion.rol.nombre_rol !== 'ADMIN' &&
+        usuarioAccion.rol.nombre_rol !== 'SUPERADMIN')
+    ) {
       throw new ForbiddenException(
         'No tienes permisos (rol de Administrador) para cambiar la prioridad de un ticket',
       );
@@ -195,11 +304,17 @@ export class TicketsService {
     // 2. Obtener el estado actual del ticket y su prioridad previa
     const ticketActual = await this.prisma.db.ticket.findUnique({
       where: { id_ticket: idTicket },
-      include: { prioridad: true },
+      include: { prioridad: true, estado: true },
     });
 
     if (!ticketActual) {
       throw new NotFoundException('El ticket no existe');
+    }
+
+    if (ticketActual.estado?.es_estado_final) {
+      throw new ForbiddenException(
+        'No se pueden modificar los datos de un ticket finalizado',
+      );
     }
 
     // 3. Validar que la nueva prioridad sea una opción registrada
@@ -292,6 +407,12 @@ export class TicketsService {
       throw new NotFoundException('El ticket no existe');
     }
 
+    if (ticketActual.estado?.es_estado_final) {
+      throw new ForbiddenException(
+        'No se pueden modificar los datos de un ticket finalizado',
+      );
+    }
+
     // 5. Ejecutar la transacción
     return this.prisma.db.$transaction(async (tx) => {
       // Crear registro de asignación directo
@@ -337,7 +458,11 @@ export class TicketsService {
       where: { id_usuario: userId },
       include: { rol: true },
     });
-    if (!usuario || usuario.rol.nombre_rol !== 'ADMIN') {
+    if (
+      !usuario ||
+      (usuario.rol.nombre_rol !== 'ADMIN' &&
+        usuario.rol.nombre_rol !== 'SUPERADMIN')
+    ) {
       throw new ForbiddenException(
         'No tienes permisos (rol de Administrador) para realizar esta acción',
       );
@@ -448,6 +573,12 @@ export class TicketsService {
     if (!ticket) {
       throw new NotFoundException('El ticket no existe');
     }
+
+    if (ticket.estado?.es_estado_final) {
+      throw new ForbiddenException(
+        'El ticket ya está finalizado y no puede cambiar de estado',
+      );
+    }
     // C. Obtener el nuevo estado solicitado
     const nuevoEstado = await this.prisma.db.estadoTicket.findUnique({
       where: { id_estado: dto.id_estado },
@@ -464,7 +595,9 @@ export class TicketsService {
       where: { id_usuario: userId },
       include: { rol: true },
     });
-    const esAdmin = usuario?.rol.nombre_rol === 'ADMIN';
+    const esAdmin =
+      usuario?.rol.nombre_rol === 'ADMIN' ||
+      usuario?.rol.nombre_rol === 'SUPERADMIN';
     const esTecnicoAsignado = ticket.asignaciones.some(
       (asig) => asig.id_tecnico === userId,
     );
@@ -520,7 +653,9 @@ export class TicketsService {
           id_usuario_accion: userId,
           accion: 'CAMBIO_ESTADO',
           valor_anterior: ticket.estado.nombre_estado,
-          valor_nuevo: nuevoEstado.nombre_estado,
+          valor_nuevo: dto.comentario_cierre
+            ? `${nuevoEstado.nombre_estado} - Nota: ${dto.comentario_cierre}`
+            : nuevoEstado.nombre_estado,
         },
       });
       return ticketActualizado;
@@ -538,9 +673,16 @@ export class TicketsService {
 
     const ticketActual = await this.prisma.db.ticket.findUnique({
       where: { id_ticket: idTicket },
+      include: { estado: true },
     });
     if (!ticketActual) {
       throw new NotFoundException('El ticket no existe');
+    }
+
+    if (ticketActual.estado?.es_estado_final) {
+      throw new ForbiddenException(
+        'No se pueden modificar los datos de un ticket finalizado',
+      );
     }
 
     const categoriasExistentes = await this.prisma.db.categoria.findMany({

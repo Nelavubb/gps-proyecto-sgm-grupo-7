@@ -10,6 +10,7 @@ const ESTADO_COLOR: Record<string, string> = {
   PENDIENTE: '#f59e0b', // amber-500
   ASIGNADO: '#3b82f6', // blue-500
   ENPROCESO: '#10b981', // emerald-500
+  POR_VALIDAR: '#a855f7', // purple-500
   FINALIZADO: '#a8a29e', // stone-400
 };
 const FALLBACK_COLOR = '#d6d3d1'; // stone-300
@@ -18,6 +19,12 @@ function colorFor(estado: string): string {
   const key = estado.toUpperCase().replace(/\s+/g, '');
   return ESTADO_COLOR[key] ?? FALLBACK_COLOR;
 }
+
+const formatEstado = (estado: string) => {
+  if (estado === 'EnProceso') return 'En Proceso';
+  if (estado === 'Por_Validar') return 'Por Validar';
+  return estado;
+};
 
 interface Props {
   data: EstadoCount[];
@@ -118,7 +125,7 @@ export default function TicketsEstadoChart({
                   className="h-3 w-3 shrink-0 rounded-sm"
                   style={{ backgroundColor: s.color }}
                 />
-                <span className="text-stone-600">{s.estado}</span>
+                <span className="text-stone-600">{formatEstado(s.estado)}</span>
                 <span className="font-semibold text-stone-900">{s.count}</span>
                 <span className="text-xs text-stone-400">
                   ({Math.round(s.fraction * 100)}%)
