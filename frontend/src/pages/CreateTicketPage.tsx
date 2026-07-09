@@ -5,7 +5,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { createTicketSchema } from '../schemas/ticket.schema';
 import type { CreateTicketFormValues } from '../schemas/ticket.schema';
 import { ticketService } from '../services/ticketService';
-import { useUbicaciones } from '../hooks/useUbicaciones';
+import { useUbicaciones, useCreateUbicacion } from '../hooks/useUbicaciones';
+import { useCreateCategoria } from '../hooks/useCategorias';
+import { useAuthStore } from '../store/authStore';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import { useState, useEffect } from 'react';
@@ -18,6 +20,16 @@ export default function CreateTicketPage() {
   const [archivos, setArchivos] = useState<File[]>([]);
   const [evidenciaError, setEvidenciaError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
+
+  // Modales de creación rápida (solo admin/superadmin)
+  const [showUbicacionModal, setShowUbicacionModal] = useState(false);
+  const [nuevaUbicacion, setNuevaUbicacion] = useState('');
+  const [showCategoriaModal, setShowCategoriaModal] = useState(false);
+  const [nuevaCategoria, setNuevaCategoria] = useState('');
+  const [crearError, setCrearError] = useState<string | null>(null);
 
   const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
   const MAX_FILES = 10;
@@ -100,6 +112,7 @@ export default function CreateTicketPage() {
     handleSubmit,
     control,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<CreateTicketFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -111,6 +124,46 @@ export default function CreateTicketPage() {
       ids_categorias: [],
     },
   });
+
+  const { mutateAsync: createUbicacionAsync, isPending: creandoUbicacion } =
+    useCreateUbicacion();
+  const { mutateAsync: createCategoriaAsync, isPending: creandoCategoria } =
+    useCreateCategoria();
+
+  const handleCrearUbicacion = async () => {
+    const nombre = nuevaUbicacion.trim();
+    if (!nombre) return;
+    try {
+      const ub = await createUbicacionAsync(nombre);
+      setValue('id_ubicacion', ub.id_ubicacion, { shouldValidate: true });
+      setShowUbicacionModal(false);
+      setNuevaUbicacion('');
+      setCrearError(null);
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message;
+      setCrearError(msg || 'No se pudo crear la ubicación.');
+    }
+  };
+
+  const handleCrearCategoria = async () => {
+    const nombre = nuevaCategoria.trim();
+    if (!nombre) return;
+    try {
+      const cat = await createCategoriaAsync({ nombre_categoria: nombre });
+      const actuales = getValues('ids_categorias');
+      setValue('ids_categorias', [...actuales, cat.id_categoria], {
+        shouldValidate: true,
+      });
+      setShowCategoriaModal(false);
+      setNuevaCategoria('');
+      setCrearError(null);
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message;
+      setCrearError(msg || 'No se pudo crear la categoría.');
+    }
+  };
 
   useEffect(() => {
     if (estados && estados.length > 0) {
@@ -223,12 +276,26 @@ export default function CreateTicketPage() {
 
           {/* Ubicación */}
           <div>
-            <label
-              htmlFor="id_ubicacion"
-              className="block text-sm font-medium leading-6 text-gray-900"
-            >
-              Ubicación
-            </label>
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="id_ubicacion"
+                className="block text-sm font-medium leading-6 text-gray-900"
+              >
+                Ubicación
+              </label>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCrearError(null);
+                    setShowUbicacionModal(true);
+                  }}
+                  className="text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                >
+                  + Nueva ubicación
+                </button>
+              )}
+            </div>
             <div className="mt-2">
               <select
                 id="id_ubicacion"
@@ -252,9 +319,23 @@ export default function CreateTicketPage() {
 
           {/* Categorías (Multi-select) */}
           <div>
-            <label className="block text-sm font-medium leading-6 text-gray-900">
-              Categorías
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block text-sm font-medium leading-6 text-gray-900">
+                Categorías
+              </label>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCrearError(null);
+                    setShowCategoriaModal(true);
+                  }}
+                  className="text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                >
+                  + Nueva categoría
+                </button>
+              )}
+            </div>
             <div className="mt-2 grid grid-cols-2 gap-2 rounded-md border-0 py-2 px-3 ring-1 ring-inset ring-gray-300 sm:grid-cols-3">
               {categorias?.map((cat) => (
                 <label
@@ -347,7 +428,7 @@ export default function CreateTicketPage() {
                 <div className="mt-4 flex text-sm leading-6 text-gray-600 justify-center">
                   <label
                     htmlFor="file-upload"
-                    className="relative cursor-pointer rounded-md bg-white font-semibold text-indigo-600 focus-within:outline-none focus-within:ring-2 focus-within:ring-indigo-600 focus-within:ring-offset-2 hover:text-indigo-500"
+                    className="relative cursor-pointer rounded-md bg-white font-semibold text-emerald-700 focus-within:outline-none focus-within:ring-2 focus-within:ring-emerald-600 focus-within:ring-offset-2 hover:text-emerald-800"
                   >
                     <span>Sube archivos</span>
                     <input
@@ -422,6 +503,92 @@ export default function CreateTicketPage() {
           </div>
         </form>
       </div>
+
+      {/* Modal: Nueva ubicación (admin) */}
+      {showUbicacionModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowUbicacionModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold text-gray-900">Nueva ubicación</h3>
+            <input
+              type="text"
+              autoFocus
+              value={nuevaUbicacion}
+              onChange={(e) => setNuevaUbicacion(e.target.value)}
+              placeholder="Ej. Edificio B, Piso 2"
+              className="mt-3 block w-full rounded-md border-0 py-2 px-3 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm"
+            />
+            {crearError && (
+              <p className="mt-2 text-sm text-red-600">{crearError}</p>
+            )}
+            <div className="mt-5 flex justify-end gap-3">
+              <Button
+                type="button"
+                onClick={() => setShowUbicacionModal(false)}
+                disabled={creandoUbicacion}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                onClick={handleCrearUbicacion}
+                loading={creandoUbicacion}
+                disabled={!nuevaUbicacion.trim()}
+              >
+                Crear
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Nueva categoría (admin) */}
+      {showCategoriaModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowCategoriaModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold text-gray-900">Nueva categoría</h3>
+            <input
+              type="text"
+              autoFocus
+              value={nuevaCategoria}
+              onChange={(e) => setNuevaCategoria(e.target.value)}
+              placeholder="Ej. Cerrajería"
+              className="mt-3 block w-full rounded-md border-0 py-2 px-3 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm"
+            />
+            {crearError && (
+              <p className="mt-2 text-sm text-red-600">{crearError}</p>
+            )}
+            <div className="mt-5 flex justify-end gap-3">
+              <Button
+                type="button"
+                onClick={() => setShowCategoriaModal(false)}
+                disabled={creandoCategoria}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                onClick={handleCrearCategoria}
+                loading={creandoCategoria}
+                disabled={!nuevaCategoria.trim()}
+              >
+                Crear
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
