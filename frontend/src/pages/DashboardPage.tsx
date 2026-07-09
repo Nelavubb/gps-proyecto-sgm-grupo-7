@@ -6,7 +6,10 @@ import TicketsEstadoChart from '../components/TicketsEstadoChart';
 import TicketsPorFechaChart from '../components/TicketsPorFechaChart';
 import ConteoList from '../components/ConteoList';
 import { useUsuariosCount } from '../hooks/useUsuariosCount';
-import { useTicketsActivosCount } from '../hooks/useTicketsActivosCount';
+import {
+  useTicketsActivosCount,
+  useTicketsFinalizadosCount,
+} from '../hooks/useTicketsActivosCount';
 import { useTicketsPorEstado } from '../hooks/useTicketsPorEstado';
 import {
   useTicketsPorCategoria,
@@ -16,6 +19,7 @@ import { useTicketsPorFecha } from '../hooks/useTicketsPorFecha';
 import {
   useSlaCumplimiento,
   useTiempoPromedioResolucion,
+  useTicketsPorVencer,
 } from '../hooks/useSlaMetrics';
 
 // Formatea una duración en milisegundos a un texto corto (min / h / d h).
@@ -34,12 +38,35 @@ export default function DashboardPage() {
   const canSeeUsuarios = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   const usuariosCount = useUsuariosCount(canSeeUsuarios);
   const ticketsActivos = useTicketsActivosCount();
+  const ticketsFinalizados = useTicketsFinalizadosCount();
   const ticketsPorEstado = useTicketsPorEstado();
   const slaCumplimiento = useSlaCumplimiento();
   const mttr = useTiempoPromedioResolucion();
+  const ticketsPorVencer = useTicketsPorVencer();
   const ticketsPorCategoria = useTicketsPorCategoria();
   const ticketsPorUbicacion = useTicketsPorUbicacion();
   const ticketsPorFecha = useTicketsPorFecha();
+
+  // Personalización del dashboard según el rol.
+  const isTecnico = user?.role === 'TECNICO';
+  const isUsuario = !canSeeUsuarios && !isTecnico;
+  const showKpis = canSeeUsuarios || isTecnico; // SLA + MTTR (roles operativos)
+  const showCategoria = canSeeUsuarios; // distribución por categoría: solo admin
+  const showUbicacion = canSeeUsuarios || isTecnico; // ubicación: admin + técnico
+  const activosLabel = isUsuario
+    ? 'Mis tickets activos'
+    : isTecnico
+      ? 'Tickets asignados activos'
+      : 'Tickets activos';
+  const subtitulo = isUsuario
+    ? 'Resumen de tus reportes.'
+    : isTecnico
+      ? 'Resumen de tus tickets asignados.'
+      : 'Métricas del sistema y operaciones activas.';
+  // El usuario tiene 2 tarjetas → 2 columnas para ocupar todo el ancho.
+  const cardsGridCols = isUsuario
+    ? 'sm:grid-cols-2'
+    : 'sm:grid-cols-2 lg:grid-cols-4';
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
@@ -48,9 +75,7 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-stone-900">
             Bienvenido, {user?.nombre} {user?.apellido}
           </h1>
-          <p className="mt-1 text-sm text-stone-500">
-            Métricas del sistema y operaciones activas.
-          </p>
+          <p className="mt-1 text-sm text-stone-500">{subtitulo}</p>
         </div>
         <div>
           <Link
@@ -64,7 +89,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid grid-cols-1 gap-4 ${cardsGridCols}`}>
         {canSeeUsuarios && (
           <StatCard
             label="Usuarios registrados"
@@ -76,30 +101,57 @@ export default function DashboardPage() {
         )}
 
         <StatCard
-          label="Tickets activos"
+          label={activosLabel}
           value={ticketsActivos.data ?? 0}
           icon="ticket"
           loading={ticketsActivos.isLoading}
           error={ticketsActivos.isError}
         />
 
-        <StatCard
-          label="Cumplimiento de SLA"
-          value={slaCumplimiento.data != null ? `${slaCumplimiento.data}%` : '—'}
-          icon="check"
-          hint="finalizados cerrados en plazo"
-          loading={slaCumplimiento.isLoading}
-          error={slaCumplimiento.isError}
-        />
+        {isUsuario && (
+          <StatCard
+            label="Mis tickets finalizados"
+            value={ticketsFinalizados.data ?? 0}
+            icon="check"
+            loading={ticketsFinalizados.isLoading}
+            error={ticketsFinalizados.isError}
+          />
+        )}
 
-        <StatCard
-          label="Tiempo prom. de resolución"
-          value={mttr.data != null ? formatDuracion(mttr.data) : '—'}
-          icon="clock"
-          hint="promedio creación → cierre"
-          loading={mttr.isLoading}
-          error={mttr.isError}
-        />
+        {showKpis && (
+          <>
+            <StatCard
+              label="Cumplimiento de SLA"
+              value={
+                slaCumplimiento.data != null ? `${slaCumplimiento.data}%` : '—'
+              }
+              icon="check"
+              hint="finalizados cerrados en plazo"
+              loading={slaCumplimiento.isLoading}
+              error={slaCumplimiento.isError}
+            />
+
+            <StatCard
+              label="Tiempo prom. de resolución"
+              value={mttr.data != null ? formatDuracion(mttr.data) : '—'}
+              icon="clock"
+              hint="promedio creación → cierre"
+              loading={mttr.isLoading}
+              error={mttr.isError}
+            />
+          </>
+        )}
+
+        {isTecnico && (
+          <StatCard
+            label="Tickets por vencer"
+            value={ticketsPorVencer.data ?? 0}
+            icon="alert-triangle"
+            hint="SLA vence pronto o vencido"
+            loading={ticketsPorVencer.isLoading}
+            error={ticketsPorVencer.isError}
+          />
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -115,20 +167,30 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ConteoList
-          title="Tickets por categoría"
-          data={ticketsPorCategoria.data ?? []}
-          loading={ticketsPorCategoria.isLoading}
-          error={ticketsPorCategoria.isError}
-        />
-        <ConteoList
-          title="Tickets por ubicación"
-          data={ticketsPorUbicacion.data ?? []}
-          loading={ticketsPorUbicacion.isLoading}
-          error={ticketsPorUbicacion.isError}
-        />
-      </div>
+      {(showCategoria || showUbicacion) && (
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            showCategoria && showUbicacion ? 'lg:grid-cols-2' : ''
+          }`}
+        >
+          {showCategoria && (
+            <ConteoList
+              title="Tickets por categoría"
+              data={ticketsPorCategoria.data ?? []}
+              loading={ticketsPorCategoria.isLoading}
+              error={ticketsPorCategoria.isError}
+            />
+          )}
+          {showUbicacion && (
+            <ConteoList
+              title="Tickets por ubicación"
+              data={ticketsPorUbicacion.data ?? []}
+              loading={ticketsPorUbicacion.isLoading}
+              error={ticketsPorUbicacion.isError}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
