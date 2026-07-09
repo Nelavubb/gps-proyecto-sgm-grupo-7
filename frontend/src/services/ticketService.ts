@@ -52,4 +52,14 @@ export const ticketService = {
     const response = await api.get('/categorias');
     return response.data;
   },
+
+  // Sube una o varias fotos/videos a un ticket ya creado (campo "archivos").
+  uploadEvidencias: async (uuid: string, archivos: File[]) => {
+    const formData = new FormData();
+    archivos.forEach((archivo) => formData.append('archivos', archivo));
+    const response = await api.post(`/tickets/${uuid}/evidencias`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
 };

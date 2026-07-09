@@ -3,48 +3,15 @@ import { useTickets } from '../hooks/useTickets';
 import Icon from '../components/Icon';
 import type { Ticket } from '../types/ticket';
 import { Link } from 'react-router-dom';
-import { getTimeRemaining } from '../utils/dateFormatter';
+import { getEstadoStyle, FALLBACK_BADGE } from '../lib/estadoStyle';
 
 /* ─── Mapas de estilos ────────────────────────────────────── */
-const ESTADO_STYLE: Record<
-  string,
-  { label: string; badge: string; dot: string }
-> = {
-  PENDIENTE: {
-    label: 'Pendiente',
-    badge: 'bg-amber-100 text-amber-800 border-amber-200',
-    dot: 'bg-amber-500',
-  },
-  ASIGNADO: {
-    label: 'Asignado',
-    badge: 'bg-blue-100 text-blue-800 border-blue-200',
-    dot: 'bg-blue-500',
-  },
-  ENPROCESO: {
-    label: 'En Proceso',
-    badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    dot: 'bg-emerald-500',
-  },
-  POR_VALIDAR: {
-    label: 'Por Validar',
-    badge: 'bg-purple-100 text-purple-800 border-purple-200',
-    dot: 'bg-purple-500',
-  },
-  FINALIZADO: {
-    label: 'Finalizado',
-    badge: 'bg-stone-100 text-stone-600 border-stone-200',
-    dot: 'bg-stone-400',
-  },
-};
-
 const PRIORIDAD_BADGE: Record<string, string> = {
   BAJA: 'bg-stone-100 text-stone-700 border-stone-200',
   MEDIA: 'bg-blue-100 text-blue-800 border-blue-200',
   ALTA: 'bg-amber-100 text-amber-800 border-amber-200',
   CRITICA: 'bg-red-100 text-red-800 border-red-200',
 };
-
-const FALLBACK_BADGE = 'bg-stone-100 text-stone-700 border-stone-200';
 
 /* Cantidad de cards por página */
 const PAGE_SIZE = 15;
@@ -210,9 +177,10 @@ export default function TicketsPage() {
             <Link
               to="/tickets/nuevo"
               state={{ from: '/tickets' }}
-              className="inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 transition-colors"
+              className="flex items-center gap-2 rounded bg-emerald-700 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition-colors hover:bg-emerald-800"
             >
-              + Crear Nuevo Ticket
+              <Icon name="ticket" className="h-4 w-4" />
+              Crear Nuevo Ticket
             </Link>
           </div>
         </div>
@@ -414,12 +382,7 @@ export default function TicketsPage() {
 
 /* ─── Card component ──────────────────────────────────────── */
 function TicketCard({ ticket }: { ticket: Ticket }) {
-  const estado =
-    ESTADO_STYLE[ticket.estado.nombre_estado.toUpperCase()] ?? {
-      label: ticket.estado.nombre_estado,
-      badge: FALLBACK_BADGE,
-      dot: 'bg-stone-400',
-    };
+  const estado = getEstadoStyle(ticket.estado.nombre_estado);
   const prioridadBadge =
     PRIORIDAD_BADGE[ticket.prioridad.nombre_prioridad.toUpperCase()] ??
     FALLBACK_BADGE;
