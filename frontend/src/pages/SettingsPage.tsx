@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '../store/authStore';
 import { useUpdateMe, useVerifyEmailChange } from '../hooks/useUsuarios';
+import { authService } from '../services/authService';
 import Icon from '../components/Icon';
 
 export default function SettingsPage() {
@@ -19,6 +21,44 @@ export default function SettingsPage() {
   const [pin, setPin] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [passwordData, setPasswordData] = useState({ current: '', new: '', confirm: '' });
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+
+  const changePasswordMutation = useMutation({
+    mutationFn: () => authService.changePassword({
+      contrasenaActual: passwordData.current,
+      nuevaContrasena: passwordData.new,
+    }),
+    onSuccess: (data) => {
+      setPasswordSuccess(data.message);
+      setPasswordError('');
+      setPasswordData({ current: '', new: '', confirm: '' });
+    },
+    onError: (err) => {
+      const errorMessage =
+        err instanceof Error && 'response' in err
+          ? (err as { response?: { data?: { message?: string | string[] } } }).response?.data?.message || 'Error al cambiar la contraseña.'
+          : 'Error al cambiar la contraseña.';
+      setPasswordError(Array.isArray(errorMessage) ? errorMessage[0] : errorMessage);
+      setPasswordSuccess('');
+    },
+  });
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordData.new !== passwordData.confirm) {
+      setPasswordError('Las nuevas contraseñas no coinciden.');
+      return;
+    }
+    if (passwordData.new.length < 6) {
+      setPasswordError('La nueva contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    changePasswordMutation.mutate();
+  };
 
   const { mutateAsync: updateMe, isPending: isUpdating } = useUpdateMe();
   const { mutateAsync: verifyEmail, isPending: isVerifying } = useVerifyEmailChange();
@@ -282,6 +322,95 @@ export default function SettingsPage() {
               {isUpdating && <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
               Guardar Cambios
             </button>
+          </div>
+        )}
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-6 py-4">
+          <div>
+            <h2 className="text-lg font-semibold text-stone-900">Seguridad</h2>
+            <p className="mt-1 text-sm text-stone-500">Actualiza tu contraseña para mantener tu cuenta segura.</p>
+          </div>
+          {!isChangingPassword && (
+            <button
+              onClick={() => setIsChangingPassword(true)}
+              className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50"
+            >
+              <Icon name="lock" className="h-4 w-4" />
+              Cambiar contraseña
+            </button>
+          )}
+        </div>
+        
+        {isChangingPassword && (
+          <div className="p-6">
+            {passwordSuccess && (
+              <div className="mb-4 rounded-lg bg-green-50 p-4 text-sm text-green-700">
+                {passwordSuccess}
+              </div>
+            )}
+            {passwordError && (
+              <div className="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
+                {passwordError}
+              </div>
+            )}
+            <form onSubmit={handlePasswordSubmit} className="max-w-sm space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-stone-700">Contraseña actual</label>
+                <input
+                  type="password"
+                  required
+                  value={passwordData.current}
+                  onChange={(e) => setPasswordData({ ...passwordData, current: e.target.value })}
+                  className="mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-stone-700">Nueva contraseña</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={passwordData.new}
+                  onChange={(e) => setPasswordData({ ...passwordData, new: e.target.value })}
+                  className="mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-stone-700">Confirmar nueva contraseña</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={passwordData.confirm}
+                  onChange={(e) => setPasswordData({ ...passwordData, confirm: e.target.value })}
+                  className="mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+              <div className="mt-4 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsChangingPassword(false);
+                    setPasswordError('');
+                    setPasswordSuccess('');
+                    setPasswordData({ current: '', new: '', confirm: '' });
+                  }}
+                  className="rounded-md px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={changePasswordMutation.isPending}
+                  className="flex items-center gap-2 rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-800 disabled:opacity-50"
+                >
+                  {changePasswordMutation.isPending && <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+                  Actualizar contraseña
+                </button>
+              </div>
+            </form>
           </div>
         )}
       </div>

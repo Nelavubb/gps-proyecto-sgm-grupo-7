@@ -8,6 +8,7 @@ import { useEstados } from '../hooks/useEstados';
 import { useAuthStore } from '../store/authStore';
 import Icon from '../components/Icon';
 import Button from '../components/Button';
+import { ticketService } from '../services/ticketService';
 import { assetUrl } from '../lib/assets';
 import { getEstadoStyle } from '../lib/estadoStyle';
 import { getTimeRemaining } from '../utils/dateFormatter';
@@ -27,6 +28,61 @@ export default function TicketDetailPage() {
   const [feedbackModal, setFeedbackModal] = useState<{ show: boolean, message: string, type: 'success' | 'error' }>({ show: false, message: '', type: 'success' });
   const [hasInitializedAdminFields, setHasInitializedAdminFields] = useState(false);
   const [adminValidacionComentario, setAdminValidacionComentario] = useState('');
+
+  // Evidencias drag & drop
+  const [archivos, setArchivos] = useState<File[]>([]);
+  const [evidenciaError, setEvidenciaError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
+  const MAX_FILES = 10;
+
+  const agregarArchivos = (seleccionados: File[]) => {
+    const validos = seleccionados.filter(
+      (f) =>
+        (f.type.startsWith('image/') || f.type.startsWith('video/')) &&
+        f.size <= MAX_FILE_BYTES,
+    );
+    const errores: string[] = [];
+    if (validos.length < seleccionados.length) {
+      errores.push('Solo se aceptan imágenes o videos de hasta 10MB.');
+    }
+    const espacioLibre = Math.max(0, MAX_FILES - archivos.length);
+    const aAgregar = validos.slice(0, espacioLibre);
+    if (validos.length > espacioLibre) {
+      errores.push(`Máximo ${MAX_FILES} archivos permitidos.`);
+    }
+    setEvidenciaError(errores.length > 0 ? errores.join(' ') : null);
+    if (aAgregar.length > 0) {
+      setArchivos((prev) => [...prev, ...aAgregar]);
+    }
+  };
+
+  const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    agregarArchivos(Array.from(e.target.files ?? []));
+    e.target.value = '';
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    agregarArchivos(Array.from(e.dataTransfer.files ?? []));
+  };
+
+  const removeArchivo = (idx: number) => {
+    setEvidenciaError(null);
+    setArchivos((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   const formatHistorialValue = (value: string | null) => {
     if (!value) return '';
@@ -157,7 +213,7 @@ export default function TicketDetailPage() {
     );
   };
 
-  const handleRegistrarSolucion = (e: React.FormEvent) => {
+  const handleRegistrarSolucion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uuid || !estados) return;
 
@@ -168,18 +224,32 @@ export default function TicketDetailPage() {
       return;
     }
 
-    updateStatus(
-      { uuid, data: { id_estado: porValidarState.id_estado, comentario_cierre: comentario } },
-      {
-        onSuccess: () => {
-          setFeedbackModal({ show: true, message: 'Solución registrada correctamente. Redirigiendo...', type: 'success' });
-          setTimeout(() => navigate('/tickets'), 2000);
-        },
-        onError: () => {
-          setFeedbackModal({ show: true, message: 'Error al registrar la solución.', type: 'error' });
-        }
+    setIsUploading(true);
+
+    try {
+      if (archivos.length > 0) {
+        await ticketService.uploadEvidencias(uuid, archivos);
       }
-    );
+
+      updateStatus(
+        { uuid, data: { id_estado: porValidarState.id_estado, comentario_cierre: comentario } },
+        {
+          onSuccess: () => {
+            setIsUploading(false);
+            setFeedbackModal({ show: true, message: 'Solución registrada correctamente. Redirigiendo...', type: 'success' });
+            setTimeout(() => navigate('/tickets'), 2000);
+          },
+          onError: () => {
+            setIsUploading(false);
+            setFeedbackModal({ show: true, message: 'Error al registrar la solución.', type: 'error' });
+          }
+        }
+      );
+    } catch (err) {
+      console.error('Error al subir la evidencia:', err);
+      setIsUploading(false);
+      setFeedbackModal({ show: true, message: 'Error al subir la evidencia. Inténtalo de nuevo.', type: 'error' });
+    }
   };
 
   const handleValidarTicket = (aprobado: boolean) => {
@@ -460,18 +530,94 @@ export default function TicketDetailPage() {
                     </div>
                   </div>
 
-                  {/* TODO: Implementar subida de foto de evidencia */}
-                  <div className="rounded-md border border-dashed border-stone-300 p-6 text-center bg-white">
-                    <Icon name="eye" className="mx-auto h-8 w-8 text-stone-400" />
-                    <p className="mt-2 text-sm text-stone-500">
-                      Sube una foto de evidencia del trabajo terminado (Opcional).<br />
-                      <span className="text-xs text-stone-400 italic">Componente en desarrollo por otro miembro del equipo.</span>
-                    </p>
+                  {/* Subida de foto de evidencia */}
+                  <div>
+                    <label className="block text-sm font-medium text-stone-700">Evidencia (Opcional)</label>
+                    <div
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      className={`mt-2 flex justify-center rounded-lg border border-dashed px-6 py-10 transition-colors ${
+                        isDragging
+                          ? 'border-emerald-500 bg-emerald-50'
+                          : 'border-stone-300 bg-white'
+                      }`}
+                    >
+                      <div className="text-center">
+                        <svg
+                          className="mx-auto h-10 w-10 text-stone-400"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M1.5 6a2.25 2.25 0 012.25-2.25h16.5A2.25 2.25 0 0122.5 6v12a2.25 2.25 0 01-2.25 2.25H3.75A2.25 2.25 0 011.5 18V6zM3 16.06V18c0 .414.336.75.75.75h16.5A.75.75 0 0021 18v-1.94l-2.69-2.689a1.5 1.5 0 00-2.12 0l-.88.879.97.97a.75.75 0 11-1.06 1.06l-5.16-5.159a1.5 1.5 0 00-2.12 0L3 16.061zm10.125-7.81a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                        <div className="mt-4 flex text-sm leading-6 text-stone-600 justify-center">
+                          <label
+                            htmlFor="file-upload"
+                            className="relative cursor-pointer rounded-md bg-white font-semibold text-emerald-600 focus-within:outline-none hover:text-emerald-500"
+                          >
+                            <span>Sube archivos</span>
+                            <input
+                              id="file-upload"
+                              name="file-upload"
+                              type="file"
+                              className="sr-only"
+                              multiple
+                              accept="image/*,video/*"
+                              onChange={handleFilesChange}
+                            />
+                          </label>
+                          <p className="pl-1">o arrastra y suelta</p>
+                        </div>
+                        <p className="text-xs leading-5 text-stone-500">
+                          PNG, JPG, MP4 hasta 10MB · máximo {MAX_FILES} archivos
+                        </p>
+                      </div>
+                    </div>
+
+                    {evidenciaError && (
+                      <p className="mt-2 text-sm text-red-600">{evidenciaError}</p>
+                    )}
+
+                    {archivos.length > 0 && (
+                      <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                        {archivos.map((file, idx) => (
+                          <li key={`${file.name}-${idx}`} className="relative group">
+                            <div className="h-24 w-full overflow-hidden rounded-md border border-stone-200 bg-stone-50">
+                              {file.type.startsWith('image/') ? (
+                                <img
+                                  src={URL.createObjectURL(file)}
+                                  alt={file.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full items-center justify-center px-1 text-center text-xs text-stone-500">
+                                  {file.name}
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeArchivo(idx)}
+                              className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-600 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:bg-red-200"
+                              title="Eliminar archivo"
+                            >
+                              <Icon name="x" className="h-4 w-4" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
 
                   <div className="flex justify-end">
-                    <Button type="submit" disabled={isUpdating || !comentario.trim()}>
-                      {isUpdating ? 'Enviando...' : 'Enviar para Validación'}
+                    <Button type="submit" disabled={isUpdating || isUploading || !comentario.trim()}>
+                      {isUpdating || isUploading ? 'Enviando...' : 'Enviar para Validación'}
                     </Button>
                   </div>
                 </form>
