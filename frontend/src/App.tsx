@@ -35,11 +35,7 @@ export default function App() {
             <Route path="/tickets" element={<TicketsPage />} />
             <Route path="/tickets/nuevo" element={<CreateTicketPage />} />
             <Route path="/tickets/:uuid" element={<TicketDetailPage />} />
-            <Route
-              path="/technicians"
-              element={<PlaceholderPage title="Técnicos" />}
-            />
-            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/reports" element={<PlaceholderPage title="Reportes" />} />
             <Route path="/admin/config" element={<AdminConfigPage />} />
             <Route
               path="/configuracion"
